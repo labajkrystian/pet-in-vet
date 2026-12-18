@@ -60,7 +60,7 @@ The MinIO service uses the community `pgsty/minio` image because official `minio
 | `make dev` | Start the local stack and wait until it is healthy |
 | `make dev-down` | Stop the local stack (keeps data) |
 | `make gen` | Generate code from `openapi/openapi.yaml`: `go generate` in `api/`, `npm run gen` in `web/` |
-| `make lint` | Check the compose file, then lint `api/` and `web/` |
+| `make lint` | Check the compose file, lint the contract with Spectral (`make lint-contract`, warnings fail), then lint `api/` and `web/` |
 | `make test` | Repo checks (`node --test scripts/dev/test/*.test.mjs`), then `api/` and `web/` tests |
 | `make dev-check` | Check that the running stack answers: a Postgres 16 query, MinIO health and bucket, Mailpit SMTP and UI |
 
