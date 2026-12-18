@@ -21,7 +21,20 @@ servers:
     description: Local development
 security:
   - bearerAuth: []
-paths: {}
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Liveness check
+      description: Returns 200 while the process is up and serving HTTP. It does not check dependencies.
+      tags: [system]
+      security: []
+      responses:
+        '200':
+          description: The API is alive.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
 components:
   securitySchemes:
     bearerAuth:
@@ -54,6 +67,11 @@ components:
         maximum: 100
         default: 20
   schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
     Problem:
       description: RFC 9457 problem details, returned by every error response.
       type: object

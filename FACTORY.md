@@ -32,11 +32,19 @@ Notion is the storyboard. Claude agents are the workers. GitHub Actions is the c
 | `scripts/factory/factory.mjs` | CLI the workflows call: `dispatch`, `prompt`, `info`, `in-review`, `done`, `fail`, `block`, `note` |
 | `scripts/factory/plan.mjs` | Scheduling logic (dependencies, WIP limit, priority). Tested in `scripts/factory/test/` |
 | `scripts/factory/local.sh` | Run the same factory on your laptop with one git worktree per task |
-| `.github/workflows/factory-*.yml` | dispatch, build, review (+ fix), merged |
+| `.github/workflows/factory-*.yml` | dispatch (+ conflict scan), build, review (+ fix), resolve, merged |
 
 The Notion board already has what the factory needs: Status (Not started, Ready, In progress, In review, Done), Agent, PR,
 plus three fields added for the factory: **Hold** (tick to keep the factory away from a task), **Attempts**, **Agent notes**
 (the agent's last word: summary, blocker or review verdict). Open the **Factory board** view to watch it run.
+
+## Merge conflicts
+
+Every push to `main` also checks the open factory PRs. Any that no longer merge cleanly get a *factory-resolve* run: it merges
+`main` into the PR branch, and if git can't finish alone, the task's builder agent combines both sides, runs `make lint test`
+and commits the merge. The push sends the PR back through review, so `factory:approved` is removed until the reviewer
+approves again. If the conflict needs a product decision, the PR gets `factory:needs-human` with an explanation.
+To resolve one by hand from the Actions tab: *factory-resolve* → PR number.
 
 ## Setup (about 20 minutes, once)
 
