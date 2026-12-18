@@ -125,6 +125,13 @@ jobs:
           echo "url=$pr" >> "$GITHUB_OUTPUT"
           node scripts/factory/factory.mjs in-review "$TASK" "$pr" --notes-file .factory/out/notes.txt
 
-      - name: Hand the task back on failure
-        if: failure()
-        run: node scripts/factory/factory.mjs fail "$TASK" "Builder run failed."
+  # Separate job so it still works when the build job failed before or during checkout.
+  hand-back:
+    needs: build
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/factory/factory.mjs fail "$TASK" "Builder run failed."
