@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
+        with: { go-version-file: api/go.mod, cache: false }   # same Go as CI: generated code differs between Go releases
 
       - id: pr
         run: |

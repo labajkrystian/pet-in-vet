@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
+        with: { go-version-file: api/go.mod, cache: false }   # same Go as CI: generated code differs between Go releases
 
       - id: id
         run: node scripts/factory/factory.mjs id-from-branch "$HEAD_REF"
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
+        with: { go-version-file: api/go.mod, cache: false }   # same Go as CI: generated code differs between Go releases
       - uses: actions/download-artifact@v4
         with:
           name: review-issues
@@ -155,6 +155,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # your Claude subscription (claude setup-token)
+          show_full_output: true
           prompt: ${{ steps.prompt.outputs.text }}
           claude_args: >-
             --model claude-opus-5-5
