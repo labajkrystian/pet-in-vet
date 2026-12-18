@@ -1,0 +1,19 @@
+App/build
+App/Pods
+App/output
+App/App/public
+DerivedData
+xcuserdata
+
+# Signing material and Firebase config never go in the repo (see web/README.md, "Mobile").
+*.mobileprovision
+*.p12
+*.cer
+GoogleService-Info.plist
+
+# Cordova plugins for Capacitor
+capacitor-cordova-ios-plugins
+
+# Generated Config files
+App/App/capacitor.config.json
+App/App/config.xml
