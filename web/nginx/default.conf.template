@@ -1,0 +1,45 @@
+# nginx site for the petInVet web image (web/Dockerfile).
+# This is a template: at container start the nginx entrypoint (20-envsubst-on-templates.sh) replaces
+# ${API_BASE_URL} with the env var and writes the result to /etc/nginx/conf.d/default.conf.
+# Only env vars that are set get replaced, so nginx variables such as $uri are left alone.
+
+server {
+    listen 8080;
+    listen [::]:8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 256;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml
+               application/manifest+json image/x-icon;
+
+    # Runtime config: the same build runs in every environment, the API URL comes from the container env.
+    location = /config.json {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        return 200 '{"apiBaseUrl":"${API_BASE_URL}"}';
+    }
+
+    # Hashed build output from `ng build` (outputHashing: all): main-INGL3NP3.js, chunk-xxvwb-I4.js,
+    # styles-RNCPLZ2N.css and media/roboto-latin-400-normal-LOX3CHMS.woff2. The name changes whenever the
+    # content does, so browsers may keep these for a year. A missing hashed file is a real 404, never
+    # index.html (otherwise a stale tab would get HTML where it expects JavaScript).
+    location ~ "^/((main|polyfills|styles|chunk|worker)-[A-Za-z0-9_-]{8}\.(js|css)|media/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+)$" {
+        # No `always`: a 404 must not be cached for a year.
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # Everything else, including index.html and deep links such as /pets/42: browsers must revalidate,
+    # so a new deploy is picked up on the next load. Unknown paths fall back to index.html and the
+    # Angular router decides (it has its own not-found page).
+    location / {
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}

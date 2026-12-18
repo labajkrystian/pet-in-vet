@@ -55,6 +55,29 @@ test('each job runs the checks the task requires', () => {
   assert.match(web, /npm run test:mobile/);
   assert.match(job('android'), /npm run android:build/);
   assert.match(job('docker'), /file: deploy\/api\.Dockerfile/);
+  assert.match(job('docker'), /file: web\/Dockerfile/);
+  assert.match(job('docker'), /web\/scripts\/container-smoke\.sh/);
+});
+
+test('web image: multi-stage Node build, served by unprivileged nginx on 8080 as non-root', () => {
+  const df = read('web/Dockerfile');
+  assert.match(df, /^FROM node:\S+ AS build$/m);
+  assert.match(df, /^FROM nginxinc\/nginx-unprivileged:\S+$/m);
+  assert.match(df, /^EXPOSE 8080$/m);
+  const users = [...df.matchAll(/^USER (\S+)$/gm)].map((m) => m[1]);
+  assert.ok(users.length > 0 && !['root', '0'].includes(users.at(-1)), `last USER must be non-root, got ${users.at(-1)}`);
+});
+
+test('web nginx config: SPA fallback, runtime API URL, gzip and cache headers', () => {
+  const conf = read('web/nginx/default.conf.template');
+  assert.match(conf, /listen 8080;/);
+  assert.match(conf, /try_files \$uri \/index\.html;/);
+  assert.match(conf, /location = \/config\.json[\s\S]*?\$\{API_BASE_URL\}/);
+  assert.match(conf, /gzip on;/);
+  assert.match(conf, /max-age=31536000, immutable/);
+  assert.match(conf, /Cache-Control "no-cache"/);
+  // The API URL must not be baked into the Angular build.
+  assert.doesNotMatch(read('web/Dockerfile'), /ARG API_BASE_URL/);
 });
 
 test('no CI step is allowed to fail silently', () => {

@@ -15,6 +15,19 @@ browser and inside Capacitor on iOS and Android.
 From the repo root, `make lint` and `make test` run the same checks. CI runs lint, tests and build on every
 push and pull request (`.github/workflows/ci.yml`).
 
+## Runtime config
+
+The API base URL is not baked into the build. `src/main.ts` loads `config.json` before bootstrapping and
+provides it as `RUNTIME_CONFIG` (`src/app/core/runtime-config.ts`). `public/config.json` holds the local
+default (`http://localhost:8080`); the container image serves its own `/config.json` from the
+`API_BASE_URL` env var.
+
+## Container image
+
+`Dockerfile` builds the app with Node and serves it with unprivileged nginx on port 8080 (config in
+`nginx/`). `make web-image` from the repo root builds it and runs `scripts/container-smoke.sh`.
+Details and an exercise: `docs/devops/00-containers.md`.
+
 ## Layout
 
 - `src/app/layout/` the app shell: toolbar, side navigation on wide screens, bottom tabs on phones

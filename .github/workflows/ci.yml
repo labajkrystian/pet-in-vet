@@ -87,7 +87,7 @@ jobs:
       - run: npm run test:mobile
 
   docker:
-    name: docker (build API image)
+    name: docker (build API and web images, smoke test web)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -100,8 +100,20 @@ jobs:
           file: deploy/api.Dockerfile
           push: false
           tags: petinvet-api:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build web image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          file: web/Dockerfile
+          push: false
+          load: true
+          tags: petinvet-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: Smoke test web image (non-root, port 8080, deep links, API_BASE_URL, cache headers)
+        run: bash web/scripts/container-smoke.sh petinvet-web:ci
 
   android:
     name: android (cap sync, assembleDebug)
