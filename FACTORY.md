@@ -49,8 +49,12 @@ plus three fields added for the factory: **Hold** (tick to keep the factory away
    do not start other workflows, so CI and review would never run on agent PRs.)
 5. **Secrets** (repo → Settings → Secrets and variables → Actions):
    - `NOTION_TOKEN`: the integration secret from step 2
-   - `ANTHROPIC_API_KEY`: from console.anthropic.com. To bill your Claude plan instead, run `claude setup-token`,
-     save it as `CLAUDE_CODE_OAUTH_TOKEN`, and switch the commented line in the three agent steps.
+   - `CLAUDE_CODE_OAUTH_TOKEN`: lets the agents run on your Claude subscription (Pro or Max), no API credits needed.
+     On your computer, install Claude Code (`npm install -g @anthropic-ai/claude-code`), run `claude setup-token`,
+     sign in in the browser, and paste the token it prints (starts with `sk-ant-oat`) as the secret value.
+     Agent runs count against your plan's usage limits, so if you hit them, lower `wipLimit` in `.factory/config.json`.
+     To pay per use with API credits instead, add `ANTHROPIC_API_KEY` and change `claude_code_oauth_token` to
+     `anthropic_api_key` in the three agent steps.
    - `FACTORY_GH_TOKEN`: the token from step 4
 6. **Protect `main`**: require a pull request and the CI check (CI itself is task INF-02, which the factory builds).
 7. **Start**: Actions → *factory-dispatch* → *Run workflow*. INF-01 (monorepo and local stack) goes to In progress.
@@ -61,7 +65,7 @@ plus three fields added for the factory: **Hold** (tick to keep the factory away
 - **Pause everything**: set the repo variable `FACTORY_PAUSED` to `true`.
 - **Skip one task**: tick *Hold* on its Notion card. The factory also ticks it when an agent is blocked or runs out of attempts;
   read *Agent notes*, fix the card, untick Hold.
-- **Throughput and cost**: `wipLimit` in `.factory/config.json`. Each task is one Claude session (plus review and up to two fix rounds).
+- **Throughput and usage**: `wipLimit` in `.factory/config.json`. Each task is one Claude session (plus review and up to two fix rounds), all on your subscription's usage limits.
 - **Auto-merge**: set `"autoMerge": true` to let approved size-S PRs merge themselves once CI passes. Everything else waits for you.
 - **Models**: `--model` in the three agent steps (Opus 5.5 by default; Sonnet 5.5 is cheaper for S tasks).
 - **Run one task by hand**: Actions → *factory-build* → task ID. Or locally: `NOTION_TOKEN=… scripts/factory/local.sh BE-03`.
