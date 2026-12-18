@@ -1,0 +1,96 @@
+# petInVet monorepo tasks. Every agent and CI calls these targets: keep them working.
+#
+#   make dev       start the local stack (PostgreSQL 16, MinIO, Mailpit) and wait until it is healthy
+#   make dev-check check that the running stack is reachable from the host
+#   make dev-down  stop the local stack (data volumes are kept; `docker compose down -v` wipes them)
+#   make gen       generate code from openapi/openapi.yaml (Go server types, Angular client)
+#   make lint      lint everything that exists: repo config, api/, web/
+#   make test      test everything that exists: repo checks, api/, web/
+#
+# api/ and web/ steps run only once those projects exist (go.mod / package.json), so the
+# targets work from the first commit and pick up new code without changes here.
+
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
+
+COMPOSE ?= docker compose
+GOLANGCI_LINT ?= golangci-lint
+
+HAS_API := $(wildcard api/go.mod)
+HAS_WEB := $(wildcard web/package.json)
+
+.PHONY: help dev dev-check dev-down gen lint test lint-repo test-repo lint-api test-api lint-web test-web
+
+help:
+	@grep -E '^#   make' Makefile | sed 's/^#   //'
+
+.env:
+	cp .env.example .env
+	@echo "Created .env from .env.example"
+
+dev: .env
+	$(COMPOSE) up -d --wait postgres minio mailpit
+	$(COMPOSE) run --rm minio-init
+	@set -a; . ./.env; set +a; \
+	 echo; echo "Local stack is up:"; \
+	 echo "  PostgreSQL     localhost:$${POSTGRES_PORT:-5432}  (DATABASE_URL in .env)"; \
+	 echo "  MinIO S3 API   http://localhost:$${MINIO_API_PORT:-9000}  (bucket $${S3_BUCKET:-petinvet-documents})"; \
+	 echo "  MinIO console  http://localhost:$${MINIO_CONSOLE_PORT:-9001}"; \
+	 echo "  Mailpit SMTP   localhost:$${MAILPIT_SMTP_PORT:-1025}"; \
+	 echo "  Mailpit UI     http://localhost:$${MAILPIT_UI_PORT:-8025}"
+
+dev-check: .env
+	@set -a; . ./.env; set +a; \
+	 $(COMPOSE) exec -T postgres psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc 'show server_version' \
+	   | grep -q '^16\.' && echo "ok    PostgreSQL 16 answers queries"; \
+	 node scripts/dev/check-stack.mjs
+
+dev-down:
+	$(COMPOSE) down
+
+gen:
+ifneq ($(HAS_API),)
+	cd api && go generate ./...
+endif
+ifneq ($(HAS_WEB),)
+	cd web && npm run --if-present gen
+endif
+	@true
+
+lint: lint-repo lint-api lint-web
+test: test-repo test-api test-web
+
+# Repo-level checks: the compose file must parse.
+lint-repo:
+	$(COMPOSE) --env-file .env.example config --quiet
+
+# Repo-level tests: layout, local stack definition, .env.example and Makefile targets (needs Docker).
+test-repo:
+	node --test scripts/dev/test/*.test.mjs
+
+lint-api:
+ifneq ($(HAS_API),)
+	cd api && go vet ./...
+	@if command -v $(GOLANGCI_LINT) >/dev/null; then cd api && $(GOLANGCI_LINT) run; \
+	 else echo "warning: $(GOLANGCI_LINT) not installed, skipped (CI runs it)"; fi
+endif
+	@true
+
+test-api:
+ifneq ($(HAS_API),)
+	cd api && go test ./...
+endif
+	@true
+
+lint-web:
+ifneq ($(HAS_WEB),)
+	cd web && npm run lint
+endif
+	@true
+
+test-web:
+ifneq ($(HAS_WEB),)
+	cd web && npm test -- --watch=false
+endif
+	@true
