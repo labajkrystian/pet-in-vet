@@ -1,5 +1,9 @@
-# Contract checks, lint, unit tests and build for every push and pull request.
-name: CI
+# CI for every pull request and every push to main.
+# Fails on: repo checks, OpenAPI contract lint (Spectral), Go lint (go vet, golangci-lint) and tests,
+# web lint (ESLint), tests, build and mobile checks, the API Docker image build and the Android debug APK.
+# Jobs run the same checks as `make lint test` locally; the repo checks in scripts/dev/test/ci.test.mjs
+# keep this file honest (triggers and required checks).
+name: ci
 
 on:
   pull_request:
@@ -13,35 +17,70 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  contract:
-    name: Contract and generated code
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
+permissions:
+  contents: read
 
-      - uses: actions/setup-go@v6
+env:
+  GOLANGCI_LINT_VERSION: v2.16.0
+
+jobs:
+  repo:
+    name: repo (compose config, repo checks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make lint-repo
+      - run: make test-repo
+
+  contract:
+    name: contract (Spectral lint, generated code up to date)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
-
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: openapi/package-lock.json
-
       # openapi-generator runs on the JVM.
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
-      - name: Validate the contract and type-check the Angular client
-        run: make lint-contract
-
+      - run: make lint-contract
       - name: Generated code is up to date and compiles
         run: make gen-check
+
+  api:
+    name: api (golangci-lint, go test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - name: go vet
+        working-directory: api
+        run: go vet ./...
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+          working-directory: api
+      - name: go test
+        working-directory: api
+        run: go test -race ./...
 
   web:
     name: web (lint, test, build)
@@ -61,3 +100,49 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
+      - run: npm run test:mobile
+
+  docker:
+    name: docker (build API image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build distroless API image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          file: deploy/api.Dockerfile
+          push: false
+          tags: petinvet-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  android:
+    name: android (cap sync, assembleDebug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # Capacitor 8 builds with JDK 21. The Android SDK is preinstalled on ubuntu-latest (ANDROID_HOME).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run android:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petinvet-debug-apk
+          path: web/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7

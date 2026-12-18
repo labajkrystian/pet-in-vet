@@ -130,6 +130,7 @@ jobs:
           fi
           scripts/factory/ensure-trailers.sh "$start"
           if [ -f Makefile ]; then make lint test; fi
+          if make -n gen-check >/dev/null 2>&1; then make gen-check; fi   # generated code must match the contract
           git -c http.https://github.com/.extraheader= push \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$HEAD_REF"
           gh pr edit "$PR" --remove-label factory:approved || true

@@ -16,11 +16,17 @@ info:
       `{ items: [...], page: PageInfo }`. Pass `page.nextCursor` as `cursor` to get the next page; it is absent on the
       last page.
     - IDs are UUIDs. Timestamps are UTC (`date-time`); date-only fields use `date`.
+  contact:
+    name: petInVet
+    url: https://github.com/labajkrystian/pet-in-vet
 servers:
   - url: http://localhost:8080
     description: Local development
 security:
   - bearerAuth: []
+tags:
+  - name: system
+    description: Operational endpoints such as health checks.
 paths:
   /healthz:
     get:

@@ -5,7 +5,7 @@
 #   make dev-down  stop the local stack (data volumes are kept; `docker compose down -v` wipes them)
 #   make gen       generate code from openapi/openapi.yaml (Go server types, Angular client)
 #   make gen-check regenerate, compile the generated code and fail if it differs from what is committed (CI)
-#   make lint      lint everything that exists: repo config, api/, web/
+#   make lint      lint everything that exists: repo config, openapi contract, api/, web/
 #   make test      test everything that exists: repo checks, api/, web/
 #
 # api/ and web/ steps run only once those projects exist (go.mod / package.json), so the
@@ -17,11 +17,13 @@ SHELL := /bin/bash
 
 COMPOSE ?= docker compose
 GOLANGCI_LINT ?= golangci-lint
+OPENAPI ?= openapi/openapi.yaml
+SPECTRAL ?= npx --yes @stoplight/spectral-cli@6.17.1
 
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down gen gen-check lint test lint-repo lint-contract test-repo lint-api test-api lint-web test-web
+.PHONY: help dev dev-check dev-down gen gen-check lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -56,13 +58,18 @@ openapi/node_modules: openapi/package.json openapi/package-lock.json
 
 # Go server types: api/internal/apigen (oapi-codegen, pinned as a Go tool in api/go.mod).
 # Angular client: web/src/app/api (openapi-generator typescript-angular, pinned in openapi/openapitools.json).
+# Generate with the Go version pinned in api/go.mod: oapi-codegen compresses the embedded spec with
+# compress/flate, whose bytes differ between Go releases, so another Go version would fail gen-check.
+GO_VERSION := $(shell awk '/^go /{print $$2; exit}' api/go.mod 2>/dev/null)
+GEN_GO := GOTOOLCHAIN=go$(GO_VERSION) go
+
 gen: openapi/node_modules
-	cd api && go generate ./internal/apigen
+	cd api && $(GEN_GO) generate ./internal/apigen
 	cd openapi && npm run gen
 
 # Regenerate, check that the generated code compiles, then fail if it differs from the committed files.
 gen-check: gen
-	cd api && go build ./...
+	cd api && $(GEN_GO) build ./...
 	cd openapi && npm run typecheck
 	@if [ -n "$$(git status --porcelain -- api web)" ]; then \
 	   git status --short -- api web; \
@@ -78,9 +85,10 @@ test: test-repo test-api test-web
 lint-repo:
 	$(COMPOSE) --env-file .env.example config --quiet
 
-# Contract checks: openapi.yaml is valid and the generated Angular client type-checks.
+# Contract checks: openapi.yaml is valid, passes Spectral (warnings fail) and the generated Angular client type-checks.
 lint-contract: openapi/node_modules
 	cd openapi && npm run lint
+	$(SPECTRAL) lint $(OPENAPI) --ruleset .spectral.yaml --fail-severity=warn
 
 # Repo-level tests: layout, local stack definition, .env.example and Makefile targets (needs Docker).
 test-repo:
@@ -109,5 +117,6 @@ endif
 test-web:
 ifneq ($(HAS_WEB),)
 	cd web && npm test -- --watch=false
+	cd web && npm run test:mobile
 endif
 	@true
