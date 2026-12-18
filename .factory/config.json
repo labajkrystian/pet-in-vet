@@ -37,9 +37,10 @@
     }
   },
   "models": {
-    "builder": "claude-opus-5-5",
-    "reviewer": "claude-opus-5-5",
-    "fixer": "claude-opus-5-5"
+    "_note": "Informational: the model is set by --model in the workflow agent steps and scripts/factory/local.sh",
+    "builder": "claude-sonnet-5-5",
+    "reviewer": "claude-sonnet-5-5",
+    "fixer": "claude-sonnet-5-5"
   },
   "branchPrefix": "agent/",
   "coAuthor": {

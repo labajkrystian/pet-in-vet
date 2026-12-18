@@ -68,7 +68,7 @@ jobs:
           show_full_output: true   # private repo: keep agent logs readable in the run
           prompt: ${{ steps.prompt.outputs.text }}
           claude_args: >-
-            --model claude-opus-5-5
+            --model claude-sonnet-5-5
             --max-turns 120
             --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite,
             Bash(make:*),Bash(go:*),Bash(gofmt:*),Bash(golangci-lint:*),Bash(sqlc:*),Bash(migrate:*),
