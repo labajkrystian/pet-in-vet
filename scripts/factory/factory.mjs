@@ -2,7 +2,7 @@
 // Factory command line. Used by the GitHub workflows and by scripts/factory/local.sh.
 //
 //   node scripts/factory/factory.mjs dispatch [--dry-run]
-//   node scripts/factory/factory.mjs prompt <TASK-ID> <builder|reviewer|fixer> [--issues <file>]
+//   node scripts/factory/factory.mjs prompt <TASK-ID> <builder|reviewer|fixer|resolver> [--issues <file>] [--context <file>]
 //   node scripts/factory/factory.mjs info <TASK-ID>              (prints JSON incl. branch)
 //   node scripts/factory/factory.mjs in-review <TASK-ID> <PR-URL> [--notes-file <file>]
 //   node scripts/factory/factory.mjs done <TASK-ID>
@@ -93,11 +93,12 @@ function render(template, vars) {
 
 async function prompt() {
   const [id, kind] = args;
-  if (!['builder', 'reviewer', 'fixer'].includes(kind)) throw new Error('kind must be builder, reviewer or fixer');
+  if (!['builder', 'reviewer', 'fixer', 'resolver'].includes(kind)) throw new Error('kind must be builder, reviewer, fixer or resolver');
   const t = await getTask(id);
   const area = config.areas[t.area];
   const read = (p) => (p && fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.join(root, p), 'utf8') : '');
   const issuesFile = flag('--issues');
+  const contextFile = flag('--context');
   const tpl = read(`.factory/prompts/${kind}.md`);
   process.stdout.write(
     render(tpl, {
@@ -115,6 +116,7 @@ async function prompt() {
       BRANCH: branchFor(t, config.branchPrefix),
       ATTEMPT: String(t.attempts || 1),
       REVIEW_ISSUES: issuesFile ? fs.readFileSync(issuesFile, 'utf8') : '',
+      CONTEXT: contextFile ? fs.readFileSync(contextFile, 'utf8') : '',
     }),
   );
 }
