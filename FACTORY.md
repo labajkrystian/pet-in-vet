@@ -38,6 +38,11 @@ The Notion board already has what the factory needs: Status (Not started, Ready,
 plus three fields added for the factory: **Hold** (tick to keep the factory away from a task), **Attempts**, **Agent notes**
 (the agent's last word: summary, blocker or review verdict). Open the **Factory board** view to watch it run.
 
+## CI gate
+
+The reviewer waits for every CI check on the PR. If any is red, the PR is not approved, whatever the code review says:
+the failure and the end of its log go to the fixer agent, and the PR is reviewed again after the fix.
+
 ## Merge conflicts
 
 Every push to `main` also checks the open factory PRs. Any that no longer merge cleanly get a *factory-resolve* run: it merges

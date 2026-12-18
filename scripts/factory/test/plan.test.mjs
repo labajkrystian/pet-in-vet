@@ -110,3 +110,16 @@ test('client pages through query results and retries on 429', async () => {
   assert.equal(calls[2][1].start_cursor, 'c');
   assert.match(calls[0][0], /\/data_sources\/ds1\/query$/);
 });
+
+test('CI gate ignores the factory-review jobs and spots failures', async () => {
+  const { summarize } = await import('../ci-gate.mjs');
+  const s = summarize([
+    { name: 'review', status: 'in_progress' },
+    { name: 'fix', status: 'completed', conclusion: 'skipped' },
+    { name: 'Contract and generated code', status: 'completed', conclusion: 'failure' },
+    { name: 'web (lint, test, build)', status: 'completed', conclusion: 'success' },
+    { name: 'api', status: 'queued' },
+  ]);
+  assert.deepEqual(s.failed.map((r) => r.name), ['Contract and generated code']);
+  assert.deepEqual(s.pending.map((r) => r.name), ['api']);
+});

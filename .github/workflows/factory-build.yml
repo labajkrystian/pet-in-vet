@@ -98,6 +98,7 @@ jobs:
           fi
           scripts/factory/ensure-trailers.sh "$start"
           if [ -f Makefile ]; then make lint test; fi
+          if make -n gen-check >/dev/null 2>&1; then make gen-check; fi   # generated code must match the contract
 
       - name: Push and open PR
         if: steps.result.outputs.status == 'done'

@@ -35,3 +35,5 @@ Write `.factory/out/result.json`:
 
 If a conflict needs a product decision (both sides changed the same behaviour in incompatible ways), run `git merge --abort`
 and write `"status": "blocked"` with a `"summary"` explaining the choice a human must make.
+
+Before you finish: if `make gen-check` exists, run `make gen` as the very last code change and then `make gen-check`, so generated code matches the final `openapi/openapi.yaml`. CI fails otherwise.

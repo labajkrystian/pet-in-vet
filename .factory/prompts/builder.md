@@ -49,3 +49,5 @@ Write `.factory/out/result.json` (this folder is git-ignored) with:
 
 If you cannot finish (a dependency is missing, the task is ambiguous, or the criteria conflict with the design doc),
 write `"status": "blocked"` with a clear `"summary"` of what a human must decide, commit nothing half-done, and stop.
+
+Before you finish: if `make gen-check` exists, run `make gen` as the very last code change and then `make gen-check`, so generated code matches the final `openapi/openapi.yaml`. CI fails otherwise.
