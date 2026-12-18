@@ -1,0 +1,9 @@
+# Spectral ruleset for openapi/openapi.yaml (the API contract). Run with `make lint-contract`.
+# CI fails on any warning or error (--fail-severity=warn), so fix findings instead of silencing them.
+extends:
+  - spectral:oas
+
+rules:
+  # Shared schemas such as Problem are defined before the endpoints that use them land,
+  # so an unused component is reported but does not fail the build.
+  oas3-unused-component: info
