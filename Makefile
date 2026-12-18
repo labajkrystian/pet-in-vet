@@ -6,6 +6,7 @@
 #   make gen       generate code from openapi/openapi.yaml (Go server types, Angular client)
 #   make lint      lint everything that exists: repo config, openapi contract, api/, web/
 #   make test      test everything that exists: repo checks, api/, web/
+#   make web-image build the web container image and smoke test it (needs Docker; CI runs it too)
 #
 # api/ and web/ steps run only once those projects exist (go.mod / package.json), so the
 # targets work from the first commit and pick up new code without changes here.
@@ -22,7 +23,7 @@ SPECTRAL ?= npx --yes @stoplight/spectral-cli@6.17.1
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down gen lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web
+.PHONY: help dev dev-check dev-down gen lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web web-image
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -101,3 +102,9 @@ ifneq ($(HAS_WEB),)
 	cd web && npm run test:mobile
 endif
 	@true
+
+# Web container image (web/Dockerfile): build it, then check it the way CI does (docs/devops/00-containers.md).
+WEB_IMAGE ?= petinvet-web:local
+web-image:
+	docker build -t $(WEB_IMAGE) web
+	bash web/scripts/container-smoke.sh $(WEB_IMAGE)
