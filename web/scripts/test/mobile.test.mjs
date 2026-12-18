@@ -56,6 +56,22 @@ test('the Android project uses the same app id and name', () => {
   assert.match(strings, new RegExp(`<string name="app_name">${APP_NAME}</string>`));
 });
 
+test('Android sources and tests live in the app id package, not the template one', () => {
+  const pkgDir = APP_ID.replaceAll('.', '/');
+  const tracked = execFileSync('git', ['ls-files', 'android/app/src'], { cwd: web, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => f.endsWith('.java') || f.endsWith('.kt'));
+  assert.ok(tracked.length > 0, 'no Android sources found');
+  for (const f of tracked) {
+    assert.ok(f.includes(`/java/${pkgDir}/`), `${f} is outside package ${APP_ID}`);
+    assert.match(read(f), new RegExp(`^package ${APP_ID.replaceAll('.', '\\.')};`, 'm'), `${f} declares the wrong package`);
+  }
+  // The instrumented test checks the installed package name: it must match the applicationId.
+  const instrumented = read(`android/app/src/androidTest/java/${pkgDir}/ExampleInstrumentedTest.java`);
+  const asserted = [...instrumented.matchAll(/assertEquals\("([^"]+)",\s*appContext\.getPackageName\(\)\)/g)].map((m) => m[1]);
+  assert.deepEqual(asserted, [APP_ID]);
+});
+
 test('the iOS project uses the same bundle id and display name', () => {
   const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
   const ids = [...pbx.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g)].map((m) => m[1]);
