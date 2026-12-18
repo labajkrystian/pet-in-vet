@@ -105,7 +105,8 @@ jobs:
           TITLE: ${{ steps.info.outputs.title }}
           URL: ${{ steps.info.outputs.url }}
         run: |
-          git push -u origin "$BRANCH"
+          git -c http.https://github.com/.extraheader= push \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
           gh label create factory --color 5319e7 --description "Opened by the AI factory" --force >/dev/null
           pr=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url')
           if [ -z "$pr" ]; then
