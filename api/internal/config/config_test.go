@@ -1,0 +1,75 @@
+package config_test
+
+import (
+	"log/slog"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/labajkrystian/pet-in-vet/api/internal/config"
+)
+
+const validDB = "postgres://petinvet:s3cret@localhost:5432/petinvet?sslmode=disable"
+
+func env(m map[string]string) func(string) string {
+	return func(k string) string { return m[k] }
+}
+
+func TestLoadDefaults(t *testing.T) {
+	cfg, err := config.Load(env(map[string]string{"DATABASE_URL": validDB}))
+	require.NoError(t, err)
+	assert.Equal(t, config.Config{
+		HTTPAddr:        ":8080",
+		DatabaseURL:     validDB,
+		LogLevel:        slog.LevelInfo,
+		LogFormat:       "json",
+		ShutdownTimeout: 15 * time.Second,
+	}, cfg)
+}
+
+func TestLoadOverrides(t *testing.T) {
+	cfg, err := config.Load(env(map[string]string{
+		"DATABASE_URL":     validDB,
+		"HTTP_ADDR":        "127.0.0.1:9090",
+		"LOG_LEVEL":        "debug",
+		"LOG_FORMAT":       "TEXT",
+		"SHUTDOWN_TIMEOUT": "3s",
+	}))
+	require.NoError(t, err)
+	assert.Equal(t, "127.0.0.1:9090", cfg.HTTPAddr)
+	assert.Equal(t, slog.LevelDebug, cfg.LogLevel)
+	assert.Equal(t, "text", cfg.LogFormat)
+	assert.Equal(t, 3*time.Second, cfg.ShutdownTimeout)
+}
+
+func TestLoadFailsFast(t *testing.T) {
+	tests := []struct {
+		name    string
+		env     map[string]string
+		wantErr []string
+	}{
+		{"missing DATABASE_URL", map[string]string{}, []string{"DATABASE_URL is required"}},
+		{"non-postgres DATABASE_URL", map[string]string{"DATABASE_URL": "mysql://u:hunter2@h/db"}, []string{"DATABASE_URL must be"}},
+		{"bad LOG_LEVEL", map[string]string{"DATABASE_URL": validDB, "LOG_LEVEL": "loud"}, []string{"LOG_LEVEL"}},
+		{"bad LOG_FORMAT", map[string]string{"DATABASE_URL": validDB, "LOG_FORMAT": "xml"}, []string{"LOG_FORMAT"}},
+		{"bad SHUTDOWN_TIMEOUT", map[string]string{"DATABASE_URL": validDB, "SHUTDOWN_TIMEOUT": "soon"}, []string{"SHUTDOWN_TIMEOUT"}},
+		{"non-positive SHUTDOWN_TIMEOUT", map[string]string{"DATABASE_URL": validDB, "SHUTDOWN_TIMEOUT": "0s"}, []string{"SHUTDOWN_TIMEOUT must be positive"}},
+		{
+			"reports every problem at once",
+			map[string]string{"LOG_LEVEL": "loud", "SHUTDOWN_TIMEOUT": "soon"},
+			[]string{"DATABASE_URL is required", "LOG_LEVEL", "SHUTDOWN_TIMEOUT"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := config.Load(env(tc.env))
+			require.Error(t, err)
+			for _, want := range tc.wantErr {
+				assert.Contains(t, err.Error(), want)
+			}
+			assert.NotContains(t, err.Error(), "hunter2", "secrets must not appear in config errors")
+		})
+	}
+}
