@@ -65,6 +65,39 @@ services:
       timeout: 5s
       retries: 30
 
+  # The API in its production image (api/Dockerfile), wired to the local stack.
+  # Only starts with the app profile: `docker compose --profile app up --build`, then GET http://localhost:8080/healthz.
+  # Config comes only from environment variables; hosts point at the compose services, not localhost.
+  api:
+    profiles: ["app"]
+    build:
+      context: api
+    image: petinvet-api:local
+    command: ["server"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-petinvet}:${POSTGRES_PASSWORD:-petinvet}@postgres:5432/${POSTGRES_DB:-petinvet}?sslmode=disable
+      HTTP_ADDR: :8080
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-15s}
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-petinvet-documents}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-petinvet}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-petinvet-secret}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-petInVet <no-reply@petinvet.local>}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   minio-data:
