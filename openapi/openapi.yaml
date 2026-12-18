@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info:
+  title: petInVet API
+  version: 0.1.0
+  description: |
+    Contract between the Go API (api/) and the Angular app (web/).
+    Edit this file first, then run `make gen`. Endpoints are added by the backend tasks.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+paths: {}
+components:
+  schemas:
+    Problem:
+      description: RFC 9457 problem details, returned by every error response.
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
