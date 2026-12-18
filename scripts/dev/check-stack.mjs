@@ -1,6 +1,7 @@
 // Checks that the local stack started by `make dev` is reachable from the host.
 // Run with `make dev-check`. Reads ports and bucket name from the environment (the Makefile loads .env).
 import net from 'node:net';
+import { checkBucket } from './s3.mjs';
 
 const env = (k, d) => process.env[k] || d;
 const pgPort = Number(env('POSTGRES_PORT', 5432));
@@ -9,6 +10,13 @@ const minioConsole = `http://localhost:${env('MINIO_CONSOLE_PORT', 9001)}`;
 const smtpPort = Number(env('MAILPIT_SMTP_PORT', 1025));
 const mailpit = `http://localhost:${env('MAILPIT_UI_PORT', 8025)}`;
 const bucket = env('S3_BUCKET', 'petinvet-documents');
+const s3 = {
+  endpoint: env('S3_ENDPOINT', minio),
+  bucket,
+  region: env('S3_REGION', 'us-east-1'),
+  accessKey: env('S3_ACCESS_KEY', process.env.MINIO_ROOT_USER),
+  secretKey: env('S3_SECRET_KEY', process.env.MINIO_ROOT_PASSWORD),
+};
 
 // Opens a TCP connection and resolves with the first bytes the server sends (or '' for silent servers).
 function tcp(port, { expectGreeting = false } = {}) {
@@ -30,11 +38,8 @@ async function status(url, method = 'GET') {
 const checks = [
   ['PostgreSQL accepts connections', async () => { await tcp(pgPort); }],
   ['MinIO is live', async () => { if ((await status(`${minio}/minio/health/live`)) !== 200) throw new Error('not live'); }],
-  [`MinIO bucket "${bucket}" exists`, async () => {
-    // Anonymous HEAD on a private bucket: 403 when it exists, 404 when it does not.
-    const s = await status(`${minio}/${bucket}`, 'HEAD');
-    if (s === 404) throw new Error('bucket not found');
-  }],
+  // Signed HEAD with the API's S3 credentials: an anonymous request gets 403 whether or not the bucket exists.
+  [`MinIO bucket "${bucket}" exists`, () => checkBucket(s3)],
   ['MinIO console responds', async () => { if ((await status(minioConsole)) >= 500) throw new Error('console error'); }],
   ['Mailpit SMTP greets', async () => {
     const greeting = await tcp(smtpPort, { expectGreeting: true });
