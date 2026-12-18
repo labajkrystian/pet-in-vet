@@ -33,7 +33,9 @@ test('contract defines auth, problem details and pagination', () => {
 
 test('make gen runs oapi-codegen for Go and openapi-generator for Angular', () => {
   const gen = dryRun('gen');
-  assert.match(gen, /cd api && go generate \.\/internal\/apigen/);
+  // Pinned to the go.mod version: the embedded spec's compressed bytes differ between Go releases.
+  const goVersion = readFileSync(join(root, 'api/go.mod'), 'utf8').match(/^go (\S+)/m)[1];
+  assert.ok(gen.includes(`cd api && GOTOOLCHAIN=go${goVersion} go generate ./internal/apigen`), gen);
   assert.match(gen, /cd openapi && npm run gen/);
   assert.match(read('api/internal/apigen/generate.go'), /go:generate go tool oapi-codegen .*openapi\/openapi\.yaml/);
   assert.match(read('api/go.mod'), /^tool github\.com\/oapi-codegen\/oapi-codegen\/v2\/cmd\/oapi-codegen$/m);
@@ -56,7 +58,7 @@ test('generated code is committed where the apps expect it', () => {
 
 test('make gen-check compiles the generated code and fails on drift', () => {
   const check = dryRun('gen-check');
-  assert.match(check, /cd api && go build \.\/\.\.\./);
+  assert.match(check, /cd api && GOTOOLCHAIN=go\S+ go build \.\/\.\.\./);
   assert.match(check, /cd openapi && npm run typecheck/);
   assert.match(check, /git status --porcelain -- api web/);
   assert.match(dryRun('lint'), /cd openapi && npm run lint/, 'make lint must validate the contract');
