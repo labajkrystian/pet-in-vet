@@ -17,9 +17,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
-
 env:
   GOLANGCI_LINT_VERSION: v2.16.0
 
