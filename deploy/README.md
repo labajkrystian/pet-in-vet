@@ -6,5 +6,8 @@ GitHub secrets, never from this repo.
 
 - `api.Dockerfile`: distroless image with every binary under `api/cmd/` (`docker build -f deploy/api.Dockerfile api`).
   CI builds it on every pull request; publishing it is a later task.
+- `web/Dockerfile` (lives next to the Angular app): Node build stage, then unprivileged nginx on port 8080 with
+  SPA fallback, gzip and cache headers. The API URL comes from `API_BASE_URL` at container start
+  (`make web-image` builds and smoke tests it). See `docs/devops/00-containers.md`.
 
 The local development stack is not here: it is `docker-compose.yml` at the repo root (`make dev`).
