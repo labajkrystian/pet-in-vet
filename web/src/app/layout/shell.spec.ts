@@ -93,4 +93,33 @@ describe('Shell', () => {
       expect(focused).toContain(link);
     }
   });
+
+  it.each([
+    ['click', async (link: HTMLElement) => userEvent.click(link)],
+    [
+      'Enter key',
+      async (link: HTMLElement) => {
+        link.focus();
+        await userEvent.keyboard('{Enter}');
+      },
+    ],
+  ])('skip link (%s) focuses main without leaving the current route', async (_how, activate) => {
+    const view = await renderShell(false);
+    await view.navigate('/reminders');
+    const router = view.fixture.debugElement.injector.get(Router);
+    expect(router.url).toBe('/reminders');
+
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    let defaultPrevented: boolean | undefined;
+    skip.addEventListener('click', (e) =>
+      queueMicrotask(() => (defaultPrevented = e.defaultPrevented)),
+    );
+
+    await activate(skip);
+    await view.fixture.whenStable();
+
+    expect(defaultPrevented).toBe(true);
+    expect(router.url).toBe('/reminders');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
 });
