@@ -4,6 +4,7 @@
 #   make dev-check check that the running stack is reachable from the host
 #   make dev-down  stop the local stack (data volumes are kept; `docker compose down -v` wipes them)
 #   make gen       generate code from openapi/openapi.yaml (Go server types, Angular client)
+#   make gen-check regenerate, compile the generated code and fail if it differs from what is committed (CI)
 #   make lint      lint everything that exists: repo config, api/, web/
 #   make test      test everything that exists: repo checks, api/, web/
 #
@@ -20,7 +21,7 @@ GOLANGCI_LINT ?= golangci-lint
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down gen lint test lint-repo test-repo lint-api test-api lint-web test-web
+.PHONY: help dev dev-check dev-down gen gen-check lint test lint-repo lint-contract test-repo lint-api test-api lint-web test-web
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -49,21 +50,37 @@ dev-check: .env
 dev-down:
 	$(COMPOSE) down
 
-gen:
-ifneq ($(HAS_API),)
-	cd api && go generate ./...
-endif
-ifneq ($(HAS_WEB),)
-	cd web && npm run --if-present gen
-endif
-	@true
+# Contract tooling (openapi-generator, TypeScript, Angular typings) lives in openapi/. Needs Node.js and Java 11+.
+openapi/node_modules: openapi/package.json openapi/package-lock.json
+	cd openapi && npm ci --no-audit --no-fund
 
-lint: lint-repo lint-api lint-web
+# Go server types: api/internal/apigen (oapi-codegen, pinned as a Go tool in api/go.mod).
+# Angular client: web/src/app/api (openapi-generator typescript-angular, pinned in openapi/openapitools.json).
+gen: openapi/node_modules
+	cd api && go generate ./internal/apigen
+	cd openapi && npm run gen
+
+# Regenerate, check that the generated code compiles, then fail if it differs from the committed files.
+gen-check: gen
+	cd api && go build ./...
+	cd openapi && npm run typecheck
+	@if [ -n "$$(git status --porcelain -- api web)" ]; then \
+	   git status --short -- api web; \
+	   echo "error: generated code is out of date with openapi/openapi.yaml. Run 'make gen' and commit the result."; \
+	   exit 1; \
+	 fi
+	@echo "ok    generated code is up to date and compiles"
+
+lint: lint-repo lint-contract lint-api lint-web
 test: test-repo test-api test-web
 
 # Repo-level checks: the compose file must parse.
 lint-repo:
 	$(COMPOSE) --env-file .env.example config --quiet
+
+# Contract checks: openapi.yaml is valid and the generated Angular client type-checks.
+lint-contract: openapi/node_modules
+	cd openapi && npm run lint
 
 # Repo-level tests: layout, local stack definition, .env.example and Makefile targets (needs Docker).
 test-repo:
