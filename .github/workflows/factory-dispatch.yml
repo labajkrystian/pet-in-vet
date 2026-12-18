@@ -38,6 +38,10 @@ jobs:
 
   build:
     needs: dispatch
+    permissions:            # a called workflow can't have more than its caller grants
+      contents: write
+      pull-requests: write
+      id-token: write
     if: needs.dispatch.outputs.count != '0' && needs.dispatch.outputs.count != ''
     strategy:
       fail-fast: false
