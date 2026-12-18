@@ -7,3 +7,62 @@ Web, iOS and Android from one Angular + Capacitor code base, backed by a Go API 
 - Task board (Notion): https://app.notion.com/p/438fe0af6ea7817ea189d820d451ea85
 
 This repo is built by Claude agents that take tasks from the Notion board. See [FACTORY.md](FACTORY.md) for how it works and how to run it.
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `api/` | Go API (`cmd/server`) and reminder worker (`cmd/worker`), one Go module |
+| `web/` | Angular app; Capacitor native projects in `web/ios` and `web/android` |
+| `openapi/openapi.yaml` | The API contract. Go and Angular code is generated from it (`make gen`) |
+| `deploy/` | Container images and deployment config |
+| `docker-compose.yml` | Local development stack: PostgreSQL 16, MinIO, Mailpit |
+| `.env.example` | Every environment variable, with local defaults |
+| `Makefile` | `dev`, `test`, `lint`, `gen` |
+| `scripts/dev/` | Repo-level checks run by `make test` |
+
+## Local setup
+
+You need:
+
+- Docker with the Compose plugin (`docker compose version`)
+- GNU Make
+- Node.js 22+ (repo checks, and the web app)
+- Go 1.23+ (the API, once it exists)
+
+Then:
+
+```sh
+make dev
+```
+
+On the first run this copies `.env.example` to `.env`. Edit `.env` if a port is taken. `make dev` then starts the stack
+and waits until every service is healthy:
+
+| Service | Address | Login (local only) |
+| --- | --- | --- |
+| PostgreSQL 16 | `localhost:5432`, database `petinvet` | `petinvet` / `petinvet` |
+| MinIO S3 API | http://localhost:9000, bucket `petinvet-documents` (created automatically) | `petinvet` / `petinvet-secret` |
+| MinIO console | http://localhost:9001 | same as above |
+| Mailpit SMTP | `localhost:1025` | none |
+| Mailpit web UI | http://localhost:8025, shows every mail the app sends | none |
+
+The API and worker read `DATABASE_URL`, `S3_*`, `SMTP_*` and `MAIL_FROM` from the environment. `.env.example` lists them all.
+
+Stop the stack with `make dev-down`. Data stays in Docker volumes. To start from scratch, run `docker compose down -v`.
+
+The MinIO service uses the community `pgsty/minio` image because official `minio/minio` images are no longer published.
+
+## Make targets
+
+| Target | What it does |
+| --- | --- |
+| `make dev` | Start the local stack and wait until it is healthy |
+| `make dev-down` | Stop the local stack (keeps data) |
+| `make gen` | Generate code from `openapi/openapi.yaml`: `go generate` in `api/`, `npm run gen` in `web/` |
+| `make lint` | Check the compose file, then lint `api/` and `web/` |
+| `make test` | Repo checks (`node --test scripts/dev/test/*.test.mjs`), then `api/` and `web/` tests |
+| `make dev-check` | Check that the running stack answers: a Postgres 16 query, MinIO health and bucket, Mailpit SMTP and UI |
+
+The `api/` and `web/` steps run only when those projects exist (`api/go.mod`, `web/package.json`), so the targets work
+as the code base grows.
