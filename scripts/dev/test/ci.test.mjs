@@ -36,8 +36,8 @@ test('ci.yml runs on every pull request and on pushes to main', () => {
   assert.match(on, /^ {2}push:\s*\n\s+branches: \[main\]/m);
 });
 
-test('ci.yml has a job for repo, contract, api, web and the docker image', () => {
-  assert.deepEqual(jobs().sort(), ['api', 'contract', 'docker', 'repo', 'web']);
+test('ci.yml has a job for repo, contract, api, web, the docker image and android', () => {
+  assert.deepEqual(jobs().sort(), ['android', 'api', 'contract', 'docker', 'repo', 'web']);
 });
 
 test('each job runs the checks the task requires', () => {
@@ -52,6 +52,8 @@ test('each job runs the checks the task requires', () => {
   assert.match(web, /npm run lint/);
   assert.match(web, /npm test -- --watch=false/);
   assert.match(web, /npm run build/);
+  assert.match(web, /npm run test:mobile/);
+  assert.match(job('android'), /npm run android:build/);
   assert.match(job('docker'), /file: deploy\/api\.Dockerfile/);
 });
 

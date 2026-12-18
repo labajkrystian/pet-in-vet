@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- petInVet paw mark. Source for the app icon and splash screen: run `npm run cap:assets` after editing. -->
+  <g fill="#ffffff">
+    <ellipse cx="50" cy="66" rx="20" ry="16" />
+    <ellipse cx="27" cy="44" rx="8" ry="10" transform="rotate(-20 27 44)" />
+    <ellipse cx="41" cy="31" rx="8" ry="11" transform="rotate(-6 41 31)" />
+    <ellipse cx="59" cy="31" rx="8" ry="11" transform="rotate(6 59 31)" />
+    <ellipse cx="73" cy="44" rx="8" ry="10" transform="rotate(20 73 44)" />
+  </g>
+</svg>

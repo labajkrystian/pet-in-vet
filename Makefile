@@ -98,5 +98,6 @@ endif
 test-web:
 ifneq ($(HAS_WEB),)
 	cd web && npm test -- --watch=false
+	cd web && npm run test:mobile
 endif
 	@true

@@ -25,3 +25,5 @@ Write `.factory/out/result.json`:
 ```json
 { "status": "done", "summary": "what you changed for each issue", "disputed": "" }
 ```
+
+Before you finish: if `make gen-check` exists, run `make gen` as the very last code change and then `make gen-check`, so generated code matches the final `openapi/openapi.yaml`. CI fails otherwise.

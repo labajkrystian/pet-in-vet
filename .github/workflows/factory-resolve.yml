@@ -1,0 +1,149 @@
+# Conflict resolver: merges main into a factory PR whose branch no longer merges cleanly.
+# If git can't do it alone, the task's builder agent resolves the conflicts, re-runs the checks and commits the merge.
+# The push re-triggers factory-review, so the PR is reviewed again before you merge it.
+# Started by factory-dispatch after every push to main, or by hand with a PR number.
+name: factory-resolve
+run-name: factory-resolve PR ${{ inputs.pr }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr: { description: "Pull request number", type: string, required: true }
+
+concurrency:
+  group: factory-resolve-${{ inputs.pr }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+env:
+  PR: ${{ inputs.pr }}
+  NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+  GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
+  GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.FACTORY_GH_TOKEN }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+
+      - id: pr
+        run: |
+          head=$(gh pr view "$PR" --json headRefName,state --jq 'select(.state=="OPEN") | .headRefName')
+          [ -n "$head" ] || { echo "PR $PR is not open"; exit 1; }
+          id=$(node scripts/factory/factory.mjs id-from-branch "$head")
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "task=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Merge main into the PR branch
+        id: merge
+        env:
+          HEAD_REF: ${{ steps.pr.outputs.head }}
+        run: |
+          base=${{ github.event.repository.default_branch }}
+          git config user.name  "pet-in-vet-factory[bot]"
+          git config user.email "factory@users.noreply.github.com"
+          git checkout -B "$HEAD_REF" "origin/$HEAD_REF"
+          scripts/factory/install-hooks.sh
+          mkdir -p .factory/out
+          git rev-parse HEAD > .factory/out/start-sha
+          if git merge --no-edit "origin/$base"; then
+            echo "conflicts=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "conflicts=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "Conflicted files:"
+              git diff --name-only --diff-filter=U | sed 's/^/- /'
+              echo
+              echo "Commits on $base since this branch was created:"
+              git log --oneline "HEAD..origin/$base" | head -30 | sed 's/^/- /'
+            } > .factory/out/conflicts.md
+            cat .factory/out/conflicts.md
+          fi
+
+      - id: prompt
+        if: steps.merge.outputs.conflicts == 'true'
+        env:
+          TASK: ${{ steps.pr.outputs.task }}
+        run: |
+          delim="EOF_$RANDOM$RANDOM"
+          { echo "text<<$delim"; node scripts/factory/factory.mjs prompt "$TASK" resolver --context .factory/out/conflicts.md; echo "$delim"; } >> "$GITHUB_OUTPUT"
+
+      - name: Resolver agent
+        if: steps.merge.outputs.conflicts == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # your Claude subscription (claude setup-token)
+          allowed_bots: github-actions   # factory-dispatch starts this run with the Actions token
+          show_full_output: true
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 80
+            --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite,
+            Bash(make:*),Bash(go:*),Bash(gofmt:*),Bash(golangci-lint:*),Bash(sqlc:*),
+            Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(docker compose:*),Bash(docker:*),
+            Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*),Bash(git show:*),
+            Bash(git merge --abort),Bash(grep:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*)"
+
+      - name: Check the agent's result
+        if: steps.merge.outputs.conflicts == 'true'
+        env:
+          TASK: ${{ steps.pr.outputs.task }}
+        run: |
+          f=.factory/out/result.json
+          [ -f "$f" ] || { echo "Agent wrote no result.json"; exit 1; }
+          status=$(node -e "console.log(require('./$f').status)")
+          summary=$(node -e "console.log(require('./$f').summary || '')")
+          if [ "$status" != "done" ]; then
+            gh pr edit "$PR" --add-label factory:needs-human
+            gh pr comment "$PR" --body "**Merge conflict needs a human.** $summary"
+            node scripts/factory/factory.mjs note "$TASK" "Merge conflict needs a human: $summary"
+            exit 1
+          fi
+          echo "$summary" > .factory/out/summary.txt
+
+      - name: Guardrails and push
+        env:
+          HEAD_REF: ${{ steps.pr.outputs.head }}
+          TASK: ${{ steps.pr.outputs.task }}
+        run: |
+          base=${{ github.event.repository.default_branch }}
+          start=$(cat .factory/out/start-sha)
+          [ -z "$(git diff --name-only --diff-filter=U)" ] || { echo "Unresolved files remain"; exit 1; }
+          git merge-base --is-ancestor "origin/$base" HEAD || { echo "main is not merged in"; exit 1; }
+          if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . ':!*.md'; then echo "Conflict markers left"; exit 1; fi
+          if git diff --name-only "origin/$base"...HEAD | grep -E '^(\.factory/|scripts/factory/|\.github/workflows/factory-)'; then
+            echo "The PR changes factory files, which is not allowed"; exit 1
+          fi
+          scripts/factory/ensure-trailers.sh "$start"
+          if [ -f Makefile ]; then make lint test; fi
+          if make -n gen-check >/dev/null 2>&1; then make gen-check; fi   # generated code must match the contract
+          git -c http.https://github.com/.extraheader= push \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$HEAD_REF"
+          gh pr edit "$PR" --remove-label factory:approved || true
+          if [ -f .factory/out/summary.txt ]; then
+            gh pr comment "$PR" --body "**Merged \`$base\` and resolved conflicts.** $(cat .factory/out/summary.txt)"$'\n\n'"Checks passed; review runs again. Run: $GITHUB_RUN_URL"
+          fi
+          node scripts/factory/factory.mjs note "$TASK" "Merged $base into the branch (conflicts resolved: ${{ steps.merge.outputs.conflicts }}). Review runs again."
+
+      - name: Flag for a human on failure
+        if: failure() && steps.pr.outputs.task != ''
+        env:
+          TASK: ${{ steps.pr.outputs.task }}
+        run: |
+          gh label create factory:needs-human --force >/dev/null
+          gh pr edit "$PR" --add-label factory:needs-human
+          node scripts/factory/factory.mjs note "$TASK" "Conflict resolution failed: needs a human. $GITHUB_RUN_URL"

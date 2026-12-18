@@ -70,3 +70,30 @@ jobs:
           for t in $(echo "$TASKS" | jq -r '.[]'); do
             node scripts/factory/factory.mjs fail "$t" "Dispatcher could not start the builder."
           done
+
+  # After main moves, factory PRs may stop merging cleanly. Start a resolver for each one.
+  sync:
+    runs-on: ubuntu-latest
+    if: vars.FACTORY_PAUSED != 'true'
+    steps:
+      - name: Start resolvers for conflicting factory PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for n in $(gh pr list -R "$REPO" --state open --json number,headRefName,labels \
+                       --jq '.[] | select(.headRefName | startswith("agent/")) | select([.labels[].name] | index("factory:needs-human") | not) | .number'); do
+            m=null
+            for i in $(seq 1 10); do   # GitHub computes mergeability in the background
+              m=$(gh api "repos/$REPO/pulls/$n" --jq '.mergeable')
+              [ "$m" != "null" ] && break
+              sleep 6
+            done
+            if [ "$m" = "false" ]; then
+              gh workflow run factory-resolve.yml -R "$REPO" --ref "${{ github.event.repository.default_branch }}" -f pr="$n"
+              echo "PR #$n conflicts with main: started factory-resolve"
+            else
+              echo "PR #$n merges cleanly ($m)"
+            fi
+          done
+
