@@ -1,0 +1,4 @@
+.factory/out/
+node_modules/
+.env
+.worktrees/

@@ -1,0 +1,49 @@
+# Reads the Notion board, promotes unblocked tasks to Ready, and starts builder agents
+# for up to `wipLimit` tasks (see .factory/config.json).
+name: factory-dispatch
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes
+  push:
+    branches: [main]          # a merge may unblock new tasks
+  workflow_dispatch:
+
+concurrency:
+  group: factory-dispatch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    if: vars.FACTORY_PAUSED != 'true'
+    outputs:
+      tasks: ${{ steps.plan.outputs.tasks }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        run: node scripts/factory/factory.mjs dispatch
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  build:
+    needs: dispatch
+    if: needs.dispatch.outputs.count != '0' && needs.dispatch.outputs.count != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.dispatch.outputs.tasks) }}
+    uses: ./.github/workflows/factory-build.yml
+    with:
+      task: ${{ matrix.task }}
+    secrets: inherit

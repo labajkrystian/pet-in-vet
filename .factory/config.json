@@ -1,0 +1,26 @@
+{
+  "notion": {
+    "dataSourceId": "438fe0af-6ea7-81d6-88ad-000bfb07db31",
+    "boardUrl": "https://app.notion.com/p/438fe0af6ea7817ea189d820d451ea85",
+    "apiVersion": "2025-09-03"
+  },
+  "designDocUrl": "https://claude.ai/artifact/CrC8Rx4avr2btuAbZpryYZ",
+  "wipLimit": 3,
+  "maxAttempts": 3,
+  "maxFixRounds": 2,
+  "autoMergeSizes": ["S"],
+  "autoMerge": false,
+  "milestoneOrder": ["M1 Foundation", "M2 Core records", "M3 Health tracking", "M4 Reminders"],
+  "areas": {
+    "BE": { "agent": "be-builder", "guide": ".factory/areas/BE.md" },
+    "UI": { "agent": "ui-builder", "guide": ".factory/areas/UI.md" },
+    "Mobile": { "agent": "mobile-builder", "guide": ".factory/areas/Mobile.md" },
+    "Infra": { "agent": "infra-builder", "guide": ".factory/areas/Infra.md" }
+  },
+  "models": {
+    "builder": "claude-opus-5-5",
+    "reviewer": "claude-opus-5-5",
+    "fixer": "claude-opus-5-5"
+  },
+  "branchPrefix": "agent/"
+}

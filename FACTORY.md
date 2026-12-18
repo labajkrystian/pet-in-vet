@@ -1,0 +1,87 @@
+# petInVet AI software factory
+
+Notion is the storyboard. Claude agents are the workers. GitHub Actions is the conveyor belt. You approve what ships.
+
+```
+ Notion board                      GitHub Actions                                 You
+ ────────────                      ──────────────                                 ───
+ Not started ─(deps Done)─► Ready ──► factory-dispatch (every 30 min, and on merge)
+                                        picks up to 3 Ready tasks
+                           In progress ◄─┘
+                                        factory-build  (one runner per task)
+                                          builder agent: branch → code → tests → commits
+                                          guardrails: no factory edits, make lint test
+                                          push + open PR
+                           In review  ◄─┘
+                                        factory-review (on every PR push)
+                                          reviewer agent checks each acceptance criterion
+                                          ├─ approve ─► label factory:approved ────────► merge (or auto-merge size S)
+                                          ├─ changes ─► fixer agent pushes ─► review again (max 2 rounds)
+                                          └─ still failing ─► label factory:needs-human ─► you look
+                           Done       ◄── factory-merged (PR merged) ─► dispatch unlocks dependants
+```
+
+## What is in this kit
+
+| Path | What it does |
+| --- | --- |
+| `.factory/config.json` | Notion data source, WIP limit (3), attempts, fix rounds, auto-merge, models, area → agent map |
+| `.factory/prompts/builder.md`, `reviewer.md`, `fixer.md` | Agent prompts. Filled with the task's description and acceptance criteria from Notion |
+| `.factory/areas/*.md` | Conventions per area (BE, UI, Mobile, Infra), pulled from the design doc |
+| `CLAUDE.md`, `api/CLAUDE.md`, `web/CLAUDE.md` | Repo rules every agent reads |
+| `scripts/factory/factory.mjs` | CLI the workflows call: `dispatch`, `prompt`, `info`, `in-review`, `done`, `fail`, `block`, `note` |
+| `scripts/factory/plan.mjs` | Scheduling logic (dependencies, WIP limit, priority). Tested in `scripts/factory/test/` |
+| `scripts/factory/local.sh` | Run the same factory on your laptop with one git worktree per task |
+| `.github/workflows/factory-*.yml` | dispatch, build, review (+ fix), merged |
+
+The Notion board already has what the factory needs: Status (Not started, Ready, In progress, In review, Done), Agent, PR,
+plus three fields added for the factory: **Hold** (tick to keep the factory away from a task), **Attempts**, **Agent notes**
+(the agent's last word: summary, blocker or review verdict). Open the **Factory board** view to watch it run.
+
+## Setup (about 20 minutes, once)
+
+1. **Repo.** Done: this repo, `labajkrystian/pet-in-vet`.
+2. **Notion integration.** Go to notion.so/profile/integrations → *New integration* (internal) → copy the secret.
+   Open the *Pet Vet History: Tasks* database → `•••` → *Connections* → add the integration.
+3. **Claude GitHub App.** Install https://github.com/apps/claude on the repo (the review agent posts comments through it).
+4. **GitHub token for the factory.** Create a fine-grained personal access token for this repo only with
+   *Contents*, *Pull requests*, *Issues* and *Workflows* set to read and write. (Pushes made with the default Actions token
+   do not start other workflows, so CI and review would never run on agent PRs.)
+5. **Secrets** (repo → Settings → Secrets and variables → Actions):
+   - `NOTION_TOKEN`: the integration secret from step 2
+   - `ANTHROPIC_API_KEY`: from console.anthropic.com. To bill your Claude plan instead, run `claude setup-token`,
+     save it as `CLAUDE_CODE_OAUTH_TOKEN`, and switch the commented line in the three agent steps.
+   - `FACTORY_GH_TOKEN`: the token from step 4
+6. **Protect `main`**: require a pull request and the CI check (CI itself is task INF-02, which the factory builds).
+7. **Start**: Actions → *factory-dispatch* → *Run workflow*. INF-01 (monorepo and local stack) goes to In progress.
+   When you merge it, BE-01, INF-03 and UI-01 start automatically.
+
+## Controls
+
+- **Pause everything**: set the repo variable `FACTORY_PAUSED` to `true`.
+- **Skip one task**: tick *Hold* on its Notion card. The factory also ticks it when an agent is blocked or runs out of attempts;
+  read *Agent notes*, fix the card, untick Hold.
+- **Throughput and cost**: `wipLimit` in `.factory/config.json`. Each task is one Claude session (plus review and up to two fix rounds).
+- **Auto-merge**: set `"autoMerge": true` to let approved size-S PRs merge themselves once CI passes. Everything else waits for you.
+- **Models**: `--model` in the three agent steps (Opus 5.5 by default; Sonnet 5.5 is cheaper for S tasks).
+- **Run one task by hand**: Actions → *factory-build* → task ID. Or locally: `NOTION_TOKEN=… scripts/factory/local.sh BE-03`.
+  Don't run local and Actions at the same time (pause Actions first).
+
+## Your daily loop
+
+1. Open the Factory board. Anything with *Hold* ticked or a `factory:needs-human` PR needs you.
+2. Review PRs labelled `factory:approved` and merge them. Merging is what moves the board forward.
+3. Add or edit tasks in Notion: one task = one PR, clear acceptance criteria, `Depends on` with task IDs.
+
+## What needs a human anyway
+
+Tasks that need accounts, money or devices are put on Hold from the start: **MOB-07** (signing keys, TestFlight and Play),
+**MOB-08** (store listings) and **INF-04** (production hosting and secrets). Mobile tasks can't run the iOS simulator on
+Linux runners, so their agents describe the manual device checks in the PR.
+
+## Testing the factory itself
+
+```
+node --test scripts/factory/test/*.test.mjs
+NOTION_TOKEN=… node scripts/factory/factory.mjs dispatch --dry-run   # shows what it would do, changes nothing
+```

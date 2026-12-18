@@ -1,0 +1,131 @@
+# One builder agent working on one Notion task: branch -> code -> tests -> PR -> "In review".
+# Started by factory-dispatch, or by hand from the Actions tab with a task ID.
+name: factory-build
+
+on:
+  workflow_call:
+    inputs:
+      task: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      task: { description: "Task ID, e.g. BE-03", type: string, required: true }
+
+concurrency:
+  group: factory-build-${{ inputs.task }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+env:
+  TASK: ${{ inputs.task }}
+  NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+  GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
+  GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.FACTORY_GH_TOKEN }}   # so the PR and pushes trigger CI and review
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+
+      - id: info
+        run: node scripts/factory/factory.mjs info "$TASK"
+
+      - name: Check out task branch
+        env:
+          BRANCH: ${{ steps.info.outputs.branch }}
+        run: |
+          git config user.name  "pet-in-vet-factory[bot]"
+          git config user.email "factory@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -b "$BRANCH"
+          fi
+          mkdir -p .factory/out
+          git rev-parse HEAD > .factory/out/start-sha
+
+      - id: prompt
+        run: |
+          delim="EOF_$RANDOM$RANDOM"
+          { echo "text<<$delim"; node scripts/factory/factory.mjs prompt "$TASK" builder; echo "$delim"; } >> "$GITHUB_OUTPUT"
+
+      - name: Builder agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # alternative: your Claude subscription
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 120
+            --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite,
+            Bash(make:*),Bash(go:*),Bash(gofmt:*),Bash(golangci-lint:*),Bash(sqlc:*),Bash(migrate:*),
+            Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(docker compose:*),Bash(docker:*),
+            Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*),Bash(git mv:*),Bash(git rm:*),
+            Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*)"
+
+      - name: Read the agent's result
+        id: result
+        run: |
+          f=.factory/out/result.json
+          [ -f "$f" ] || { echo "Agent wrote no result.json"; exit 1; }
+          status=$(node -e "console.log(require('./$f').status)")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          node -e "const r=require('./$f'); console.log([r.summary, r.tests && ('Tests: '+r.tests)].filter(Boolean).join('\n'))" > .factory/out/notes.txt
+          if [ "$status" = "blocked" ]; then
+            node scripts/factory/factory.mjs block "$TASK" "$(cat .factory/out/notes.txt)"
+          fi
+
+      - name: Guardrails
+        if: steps.result.outputs.status == 'done'
+        run: |
+          start=$(cat .factory/out/start-sha)
+          [ "$(git rev-list --count "$start"..HEAD)" -gt 0 ] || { echo "No commits were made"; exit 1; }
+          if git diff --name-only "origin/${{ github.event.repository.default_branch }}"...HEAD | grep -E '^(\.factory/|scripts/factory/|\.github/workflows/factory-)'; then
+            echo "The agent changed factory files, which is not allowed"; exit 1
+          fi
+          if [ -f Makefile ]; then make lint test; fi
+
+      - name: Push and open PR
+        if: steps.result.outputs.status == 'done'
+        id: pr
+        env:
+          BRANCH: ${{ steps.info.outputs.branch }}
+          TITLE: ${{ steps.info.outputs.title }}
+          URL: ${{ steps.info.outputs.url }}
+        run: |
+          git push -u origin "$BRANCH"
+          gh label create factory --color 5319e7 --description "Opened by the AI factory" --force >/dev/null
+          pr=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url')
+          if [ -z "$pr" ]; then
+            {
+              echo "**Task:** [$TASK — $TITLE]($URL)"
+              echo
+              cat .factory/out/notes.txt
+              echo
+              echo "### Acceptance criteria"
+              node scripts/factory/factory.mjs info "$TASK" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).acceptance))"
+              echo
+              echo "_Built by the $TASK builder agent. Run: ${GITHUB_RUN_URL}_"
+            } > .factory/out/pr-body.md
+            pr=$(gh pr create --base "${{ github.event.repository.default_branch }}" --head "$BRANCH" \
+                   --title "$TASK: $TITLE" --body-file .factory/out/pr-body.md --label factory)
+          fi
+          echo "url=$pr" >> "$GITHUB_OUTPUT"
+          node scripts/factory/factory.mjs in-review "$TASK" "$pr" --notes-file .factory/out/notes.txt
+
+      - name: Hand the task back on failure
+        if: failure()
+        run: node scripts/factory/factory.mjs fail "$TASK" "Builder run failed."

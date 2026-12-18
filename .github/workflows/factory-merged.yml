@@ -1,0 +1,25 @@
+# A merged factory PR marks its Notion task Done. The push to main then runs factory-dispatch,
+# which unlocks the tasks that depended on it.
+name: factory-merged
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  done:
+    if: github.event.pull_request.merged && startsWith(github.head_ref, 'agent/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          id=$(node scripts/factory/factory.mjs id-from-branch "$HEAD_REF")
+          node scripts/factory/factory.mjs done "$id"
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          HEAD_REF: ${{ github.head_ref }}
