@@ -68,6 +68,7 @@ plus three fields added for the factory: **Hold** (tick to keep the factory away
 - **Throughput and usage**: `wipLimit` in `.factory/config.json`. Each task is one Claude session (plus review and up to two fix rounds), all on your subscription's usage limits.
 - **Auto-merge**: set `"autoMerge": true` to let approved size-S PRs merge themselves once CI passes. Everything else waits for you.
 - **Models**: `--model` in the three agent steps (Opus 5.5 by default; Sonnet 5.5 is cheaper for S tasks).
+- **Co-author**: `coAuthor` in `.factory/config.json` (Krystian). A git hook adds a `Co-authored-by` trailer to every agent commit, and every factory PR is assigned to them and credits them.
 - **Run one task by hand**: Actions → *factory-build* → task ID. Or locally: `NOTION_TOKEN=… scripts/factory/local.sh BE-03`.
   Don't run local and Actions at the same time (pause Actions first).
 

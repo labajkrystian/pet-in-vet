@@ -27,6 +27,7 @@ build() {
     fi
   fi
   mkdir -p "$wt/.factory/out"
+  (cd "$wt" && scripts/factory/install-hooks.sh >/dev/null)
   (
     cd "$wt"
     start=$(git rev-parse HEAD)
@@ -42,7 +43,8 @@ build() {
     if [ -f Makefile ] && ! make lint test; then $F fail "$task" "Local checks failed."; return; fi
     git push -q -u origin "$branch"
     pr=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url')
-    [ -n "$pr" ] || pr=$(gh pr create --base "$base" --head "$branch" --title "$task: $title" --body "$summary")
+    [ -n "$pr" ] || pr=$(gh pr create --base "$base" --head "$branch" --title "$task: $title" --body "$summary" \
+      --assignee "$(node -e "console.log(require('./.factory/config.json').coAuthor?.github ?? '')")")
     $F in-review "$task" "$pr" --notes-file <(echo "$summary")
     echo "$task -> $pr"
   )

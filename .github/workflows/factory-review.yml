@@ -133,6 +133,7 @@ jobs:
         run: |
           git config user.name  "pet-in-vet-factory[bot]"
           git config user.email "factory@users.noreply.github.com"
+          scripts/factory/install-hooks.sh
           git rev-parse HEAD > .factory/out/start-sha
           delim="EOF_$RANDOM$RANDOM"
           { echo "text<<$delim"; node scripts/factory/factory.mjs prompt "$TASK" fixer --issues .factory/out/issues.md; echo "$delim"; } >> "$GITHUB_OUTPUT"
@@ -158,6 +159,7 @@ jobs:
           if git diff --name-only "$start"..HEAD | grep -E '^(\.factory/|scripts/factory/|\.github/workflows/factory-)'; then
             echo "The agent changed factory files, which is not allowed"; exit 1
           fi
+          scripts/factory/ensure-trailers.sh "$start"
           if [ -f Makefile ]; then make lint test; fi
           # The Claude action rewires git credentials to its own app token and revokes it when it ends,
           # so push with the factory token explicitly.

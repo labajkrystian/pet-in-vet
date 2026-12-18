@@ -8,19 +8,43 @@
   "wipLimit": 3,
   "maxAttempts": 3,
   "maxFixRounds": 2,
-  "autoMergeSizes": ["S"],
+  "autoMergeSizes": [
+    "S"
+  ],
   "autoMerge": false,
-  "milestoneOrder": ["M1 Foundation", "M2 Core records", "M3 Health tracking", "M4 Reminders"],
+  "milestoneOrder": [
+    "M1 Foundation",
+    "M2 Core records",
+    "M3 Health tracking",
+    "M4 Reminders"
+  ],
   "areas": {
-    "BE": { "agent": "be-builder", "guide": ".factory/areas/BE.md" },
-    "UI": { "agent": "ui-builder", "guide": ".factory/areas/UI.md" },
-    "Mobile": { "agent": "mobile-builder", "guide": ".factory/areas/Mobile.md" },
-    "Infra": { "agent": "infra-builder", "guide": ".factory/areas/Infra.md" }
+    "BE": {
+      "agent": "be-builder",
+      "guide": ".factory/areas/BE.md"
+    },
+    "UI": {
+      "agent": "ui-builder",
+      "guide": ".factory/areas/UI.md"
+    },
+    "Mobile": {
+      "agent": "mobile-builder",
+      "guide": ".factory/areas/Mobile.md"
+    },
+    "Infra": {
+      "agent": "infra-builder",
+      "guide": ".factory/areas/Infra.md"
+    }
   },
   "models": {
     "builder": "claude-opus-5-5",
     "reviewer": "claude-opus-5-5",
     "fixer": "claude-opus-5-5"
   },
-  "branchPrefix": "agent/"
+  "branchPrefix": "agent/",
+  "coAuthor": {
+    "name": "Krystian",
+    "email": "268139153+labajkrystian@users.noreply.github.com",
+    "github": "labajkrystian"
+  }
 }

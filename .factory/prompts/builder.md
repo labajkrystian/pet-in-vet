@@ -25,7 +25,7 @@ Design doc (source of truth for architecture, data model and API): {{DESIGN_DOC}
 2. Plan briefly, then implement the smallest change that meets every acceptance criterion. Stay inside this task's scope: do not start work that belongs to other tasks, even if it looks easy.
 3. Write tests for the behaviour in the acceptance criteria. Run the relevant checks (`make lint`, `make test`, or the area's own commands once they exist) and fix failures until they pass.
 4. If the OpenAPI contract changes, edit `openapi/openapi.yaml` first and run `make gen`.
-5. Commit in small logical commits with messages like `{{ID}}: add refresh token rotation`. Do not push and do not open a PR: the workflow does that after you finish.
+5. Commit in small logical commits with messages like `{{ID}}: add refresh token rotation`. Do not push and do not open a PR: the workflow does that after you finish. A git hook adds a `Co-authored-by` trailer to each commit: keep it, and never use `--no-verify`.
 
 ## Hard rules
 

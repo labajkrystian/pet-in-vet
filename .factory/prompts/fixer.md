@@ -17,7 +17,7 @@ The reviewer asked for changes on your pull request.
 
 1. Fix every issue in the list. If you disagree with one, do not ignore it: explain why in `result.json` under `"disputed"`.
 2. Run the checks again (`make lint`, `make test` or the area's commands) until they pass.
-3. Commit with messages like `{{ID}}: address review`. Do not push; the workflow does that.
+3. Commit with messages like `{{ID}}: address review`. Do not push; the workflow does that. A git hook adds a `Co-authored-by` trailer to each commit: keep it, and never use `--no-verify`.
 4. Same hard rules as before: never edit factory files, never weaken tests, never commit secrets.
 
 Write `.factory/out/result.json`:
