@@ -1,0 +1,19 @@
+{
+  "name": "petinvet-openapi",
+  "private": true,
+  "description": "Contract tooling: validates openapi.yaml and generates the Angular client into web/src/app/api",
+  "type": "module",
+  "scripts": {
+    "gen": "node gen-web.mjs",
+    "validate": "openapi-generator-cli validate --input-spec",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@openapitools/openapi-generator-cli": "2.44.1",
+    "rxjs": "7.8.2",
+    "typescript": "6.0.3"
+  }
+}

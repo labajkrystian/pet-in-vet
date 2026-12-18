@@ -1,0 +1,32 @@
+{
+  // Type-checks the generated Angular client (web/src/app/api) on its own, with the same strictness the
+  // Angular app uses, so `make lint` catches a contract that generates code that does not compile.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "dom"],
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    // api.module.ts uses constructor parameter decorators (@Optional, @SkipSelf), like the Angular CLI default config.
+    "experimentalDecorators": true,
+    "isolatedModules": true,
+    // The generated files live outside this folder, so their imports cannot find this package's node_modules by
+    // walking up. Map each entry point the client imports; a new import fails the check until it is added here.
+    "paths": {
+      "@angular/core": ["./node_modules/@angular/core/types/core.d.ts"],
+      "@angular/common": ["./node_modules/@angular/common/types/common.d.ts"],
+      "@angular/common/http": ["./node_modules/@angular/common/types/http.d.ts"],
+      "rxjs": ["./node_modules/rxjs"],
+      "rxjs/*": ["./node_modules/rxjs/*"]
+    },
+    "skipLibCheck": true,
+    "noEmit": true,
+    "typeRoots": ["./node_modules/@types"],
+    "types": []
+  },
+  "include": ["../web/src/app/api/**/*.ts"]
+}

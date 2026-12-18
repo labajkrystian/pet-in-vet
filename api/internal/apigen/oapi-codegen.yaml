@@ -1,0 +1,12 @@
+# oapi-codegen config: Go server types generated from openapi/openapi.yaml.
+# Run `make gen`; never edit api.gen.go by hand.
+package: apigen
+output: api.gen.go
+generate:
+  models: true
+  chi-server: true
+  strict-server: true
+  embedded-spec: true
+output-options:
+  # Keep every component schema even before an endpoint references it (Problem, PageInfo, ...).
+  skip-prune: true

@@ -5,12 +5,25 @@ info:
   description: |
     Contract between the Go API (api/) and the Angular app (web/).
     Edit this file first, then run `make gen`. Endpoints are added by the backend tasks.
+
+    Conventions every endpoint follows:
+    - Auth: send the short-lived access token as `Authorization: Bearer <jwt>`. Every operation needs it unless it
+      overrides `security` with `[]`. The web app keeps the refresh token in the HttpOnly `refresh_token` cookie;
+      mobile apps send it in the request body of the refresh call.
+    - Errors: every 4xx/5xx response is an RFC 9457 problem details document (`application/problem+json`, schema
+      `Problem`). Reuse the responses in `components/responses`.
+    - Pagination: list endpoints are cursor based. They take the `Cursor` and `Limit` query parameters and return
+      `{ items: [...], page: PageInfo }`. Pass `page.nextCursor` as `cursor` to get the next page; it is absent on the
+      last page.
+    - IDs are UUIDs. Timestamps are UTC (`date-time`); date-only fields use `date`.
   contact:
     name: petInVet
     url: https://github.com/labajkrystian/pet-in-vet
 servers:
   - url: http://localhost:8080
     description: Local development
+security:
+  - bearerAuth: []
 tags:
   - name: system
     description: Operational endpoints such as health checks.
@@ -29,6 +42,36 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
 components:
+  securitySchemes:
+    bearerAuth:
+      description: JWT access token (15 minutes), from the login or refresh call.
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      description: Refresh token (30 days, rotated on use) in an HttpOnly cookie. Web only; used by the refresh and logout calls.
+      type: apiKey
+      in: cookie
+      name: refresh_token
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
+      required: false
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of items to return.
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
   schemas:
     Health:
       type: object
@@ -40,14 +83,98 @@ components:
       type: object
       required: [type, title, status]
       properties:
-        type: { type: string, format: uri-reference }
-        title: { type: string }
-        status: { type: integer }
-        detail: { type: string }
+        type:
+          description: URI reference that identifies the problem type. `about:blank` when there is nothing more specific.
+          type: string
+          format: uri-reference
+        title:
+          description: Short, human-readable summary of the problem type.
+          type: string
+        status:
+          description: HTTP status code.
+          type: integer
+          format: int32
+        detail:
+          description: Human-readable explanation of this occurrence. Never contains internal errors.
+          type: string
+        instance:
+          description: URI reference that identifies this occurrence.
+          type: string
+          format: uri-reference
         errors:
+          description: Field-level validation errors, present on 400 and 422 responses.
           type: array
           items:
-            type: object
-            properties:
-              field: { type: string }
-              message: { type: string }
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      description: One invalid field in a request.
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          description: JSON pointer-like path of the invalid field, e.g. `name` or `items.0.dose`.
+          type: string
+        message:
+          description: What is wrong with the field.
+          type: string
+    PageInfo:
+      description: Cursor pagination state, returned as `page` by every list endpoint.
+      type: object
+      required: [limit]
+      properties:
+        nextCursor:
+          description: Cursor for the next page. Absent on the last page.
+          type: string
+        limit:
+          description: The page size that was applied.
+          type: integer
+          format: int32
+  responses:
+    BadRequest:
+      description: The request is malformed or a parameter is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: The access token is missing, invalid or expired.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The caller is a member of the pet but their role does not allow this action.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The resource does not exist, or the caller is not a member of the pet it belongs to.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The request conflicts with the current state of the resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationFailed:
+      description: The request body failed validation. `errors` lists each invalid field.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Rate limit exceeded.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: Unexpected server error. The detail never contains internal information.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
