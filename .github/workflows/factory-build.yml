@@ -1,11 +1,9 @@
 # One builder agent working on one Notion task: branch -> code -> tests -> PR -> "In review".
-# Started by factory-dispatch, or by hand from the Actions tab with a task ID.
+# Started by factory-dispatch (one run per task), or by hand from the Actions tab with a task ID.
+run-name: factory-build ${{ inputs.task }}
 name: factory-build
 
 on:
-  workflow_call:
-    inputs:
-      task: { type: string, required: true }
   workflow_dispatch:
     inputs:
       task: { description: "Task ID, e.g. BE-03", type: string, required: true }

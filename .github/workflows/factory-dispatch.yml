@@ -16,14 +16,12 @@ concurrency:
 permissions:
   contents: read
   pull-requests: read
+  actions: write          # to start factory-build runs
 
 jobs:
   dispatch:
     runs-on: ubuntu-latest
     if: vars.FACTORY_PAUSED != 'true'
-    outputs:
-      tasks: ${{ steps.plan.outputs.tasks }}
-      count: ${{ steps.plan.outputs.count }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,18 +48,25 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-  build:
-    needs: dispatch
-    permissions:            # a called workflow can't have more than its caller grants
-      contents: write
-      pull-requests: write
-      id-token: write
-    if: needs.dispatch.outputs.count != '0' && needs.dispatch.outputs.count != ''
-    strategy:
-      fail-fast: false
-      matrix:
-        task: ${{ fromJSON(needs.dispatch.outputs.tasks) }}
-    uses: ./.github/workflows/factory-build.yml
-    with:
-      task: ${{ matrix.task }}
-    secrets: inherit
+      # Each task gets its own factory-build run, started as workflow_dispatch:
+      # the Claude action does not run on push events, so a reusable-workflow call would fail.
+      - name: Start builders
+        if: steps.plan.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASKS: ${{ steps.plan.outputs.tasks }}
+        run: |
+          for t in $(echo "$TASKS" | jq -r '.[]'); do
+            gh workflow run factory-build.yml --ref "${{ github.event.repository.default_branch }}" -f task="$t"
+            echo "Started factory-build for $t"
+          done
+
+      - name: Hand tasks back if builders could not start
+        if: failure() && steps.plan.outputs.count != '0'
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          TASKS: ${{ steps.plan.outputs.tasks }}
+        run: |
+          for t in $(echo "$TASKS" | jq -r '.[]'); do
+            node scripts/factory/factory.mjs fail "$t" "Dispatcher could not start the builder."
+          done
