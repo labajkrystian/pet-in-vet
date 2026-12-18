@@ -5,9 +5,8 @@
   "type": "module",
   "scripts": {
     "gen": "node gen-web.mjs",
-    "validate": "openapi-generator-cli validate --input-spec openapi.yaml",
-    "typecheck": "tsc --project tsconfig.json",
-    "lint": "npm run validate && npm run typecheck"
+    "validate": "openapi-generator-cli validate --input-spec",
+    "typecheck": "tsc --project tsconfig.json"
   },
   "devDependencies": {
     "@angular/common": "22.3.4",

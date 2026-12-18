@@ -23,7 +23,7 @@ SPECTRAL ?= npx --yes @stoplight/spectral-cli@6.17.1
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down gen gen-check lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web
+.PHONY: help dev dev-check dev-down gen gen-check lint test lint-repo test-repo lint-contract validate-contract lint-api test-api lint-web test-web
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -78,17 +78,22 @@ gen-check: gen
 	 fi
 	@echo "ok    generated code is up to date and compiles"
 
-lint: lint-repo lint-contract lint-api lint-web
+lint: lint-repo lint-contract validate-contract lint-api lint-web
 test: test-repo test-api test-web
 
 # Repo-level checks: the compose file must parse.
 lint-repo:
 	$(COMPOSE) --env-file .env.example config --quiet
 
-# Contract checks: openapi.yaml is valid, passes Spectral (warnings fail) and the generated Angular client type-checks.
-lint-contract: openapi/node_modules
-	cd openapi && npm run lint
+# Contract lint: openapi.yaml passes Spectral (warnings fail). Needs Node.js only.
+lint-contract:
 	$(SPECTRAL) lint $(OPENAPI) --ruleset .spectral.yaml --fail-severity=warn
+
+# Contract validation: openapi-generator accepts openapi.yaml and the generated Angular client type-checks.
+# Needs Node.js and Java 11+ (openapi-generator runs on the JVM), so it is separate from lint-contract.
+validate-contract: openapi/node_modules
+	cd openapi && npm run validate -- $(abspath $(OPENAPI))
+	cd openapi && npm run typecheck
 
 # Repo-level tests: layout, local stack definition, .env.example and Makefile targets (needs Docker).
 test-repo:

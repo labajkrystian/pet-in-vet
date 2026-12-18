@@ -1,5 +1,5 @@
 # CI for every pull request and every push to main.
-# Fails on: repo checks, OpenAPI contract lint (Spectral), Go lint (go vet, golangci-lint) and tests,
+# Fails on: repo checks, OpenAPI contract lint (Spectral) and validation (openapi-generator), Go lint (go vet, golangci-lint) and tests,
 # web lint (ESLint), tests, build and mobile checks, the API Docker image build and the Android debug APK.
 # Jobs run the same checks as `make lint test` locally; the repo checks in scripts/dev/test/ci.test.mjs
 # keep this file honest (triggers and required checks).
@@ -54,6 +54,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: make lint-contract
+      - run: make validate-contract
       - name: Generated code is up to date and compiles
         run: make gen-check
 

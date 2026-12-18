@@ -61,7 +61,10 @@ test('make gen-check compiles the generated code and fails on drift', () => {
   assert.match(check, /cd api && GOTOOLCHAIN=go\S+ go build \.\/\.\.\./);
   assert.match(check, /cd openapi && npm run typecheck/);
   assert.match(check, /git status --porcelain -- api web/);
-  assert.match(dryRun('lint'), /cd openapi && npm run lint/, 'make lint must validate the contract');
+  const lint = dryRun('lint');
+  assert.match(lint, /cd openapi && npm run validate -- \S+\/openapi\/openapi\.yaml/, 'make lint must validate the contract');
+  assert.match(lint, /cd openapi && npm run typecheck/, 'make lint must type-check the generated client');
+  assert.doesNotMatch(dryRun('lint-contract'), /npm run/, 'lint-contract must stay Spectral-only: the repo job has no Java');
 });
 
 test('CI runs the contract check on every pull request', () => {
@@ -69,4 +72,12 @@ test('CI runs the contract check on every pull request', () => {
   assert.match(ci, /^ {2}pull_request:/m);
   assert.match(ci, /run: make gen-check$/m);
   assert.match(ci, /run: make lint-contract$/m);
+  assert.match(ci, /run: make validate-contract$/m);
+});
+
+test('the API image builds with the Go version from go.mod', () => {
+  const goVersion = read('api/go.mod').match(/^go (\d+\.\d+)/m)[1];
+  const from = read('deploy/api.Dockerfile').match(/^FROM golang:(\S+?)(?:-\S+)? AS build$/m);
+  assert.ok(from, 'deploy/api.Dockerfile must build from a golang:<version> image');
+  assert.equal(from[1], goVersion, 'Dockerfile Go version must match api/go.mod, or go mod download fails');
 });
