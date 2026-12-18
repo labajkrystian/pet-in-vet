@@ -1,4 +1,8 @@
-# Lint, unit tests and build for every push and pull request.
+# CI for every pull request and every push to main.
+# Fails on: repo checks, OpenAPI contract lint (Spectral), Go lint (go vet, golangci-lint) and tests,
+# web lint (ESLint), tests and build, and the API Docker image build.
+# Jobs run the same checks as `make lint test` locally; the repo checks in scripts/dev/test/ci.test.mjs
+# keep this file honest (triggers and required checks).
 name: ci
 
 on:
@@ -13,7 +17,55 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  GOLANGCI_LINT_VERSION: v2.16.0
+
 jobs:
+  repo:
+    name: repo (compose config, repo checks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make lint-repo
+      - run: make test-repo
+
+  contract:
+    name: contract (Spectral lint of openapi.yaml)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make lint-contract
+
+  api:
+    name: api (golangci-lint, go test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - name: go vet
+        working-directory: api
+        run: go vet ./...
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+          working-directory: api
+      - name: go test
+        working-directory: api
+        run: go test -race ./...
+
   web:
     name: web (lint, test, build)
     runs-on: ubuntu-latest
@@ -32,3 +84,20 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
+
+  docker:
+    name: docker (build API image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build distroless API image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          file: deploy/api.Dockerfile
+          push: false
+          tags: petinvet-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
