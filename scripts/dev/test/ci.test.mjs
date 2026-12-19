@@ -54,7 +54,11 @@ test('each job runs the checks the task requires', () => {
   assert.match(web, /npm run build/);
   assert.match(web, /npm run test:mobile/);
   assert.match(job('android'), /npm run android:build/);
-  assert.match(job('docker'), /file: deploy\/api\.Dockerfile/);
+  const docker = job('docker');
+  assert.match(docker, /file: api\/Dockerfile/);
+  assert.match(docker, /node scripts\/dev\/check-image\.mjs/);
+  assert.match(docker, /docker compose .*--profile app up/);
+  assert.match(docker, /node scripts\/dev\/check-app\.mjs/);
 });
 
 test('no CI step is allowed to fail silently', () => {
@@ -75,7 +79,7 @@ test('make lint includes the contract lint, and warnings fail it', () => {
 });
 
 test('API image is distroless', () => {
-  assert.match(read('deploy/api.Dockerfile'), /^FROM gcr\.io\/distroless\/static[^\s]*:nonroot$/m);
+  assert.match(read('api/Dockerfile'), /^FROM gcr\.io\/distroless\/static[^\s]*:nonroot$/m);
 });
 
 test('contract lint passes on openapi/openapi.yaml', () => {

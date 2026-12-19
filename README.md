@@ -12,7 +12,7 @@ This repo is built by Claude agents that take tasks from the Notion board. See [
 
 | Path | What it is |
 | --- | --- |
-| `api/` | Go API (`cmd/server`) and reminder worker (`cmd/worker`), one Go module |
+| `api/` | Go API (`cmd/server`) and reminder worker (`cmd/worker`), one Go module and one image (`api/Dockerfile`) |
 | `web/` | Angular app; Capacitor native projects in `web/ios` and `web/android` |
 | `openapi/openapi.yaml` | The API contract. Go and Angular code is generated from it (`make gen`) |
 | `deploy/` | Container images and deployment config |
@@ -48,6 +48,11 @@ and waits until every service is healthy:
 | Mailpit web UI | http://localhost:8025, shows every mail the app sends | none |
 
 The API and worker read `DATABASE_URL`, `S3_*`, `SMTP_*` and `MAIL_FROM` from the environment. `.env.example` lists them all.
+
+To run the API itself in its container against this stack, use the `app` profile:
+`docker compose --profile app up -d --build --wait`, then `curl http://localhost:8080/healthz`
+(port `API_PORT`). The image and each Dockerfile line are explained in
+[docs/devops/00-containers.md](docs/devops/00-containers.md).
 
 Stop the stack with `make dev-down`. Data stays in Docker volumes. To start from scratch, run `docker compose down -v`.
 

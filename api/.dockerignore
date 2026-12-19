@@ -1,0 +1,9 @@
+# Keep the build context small and free of local files. Only Go sources, go.mod and go.sum are needed.
+Dockerfile
+.dockerignore
+.golangci.yml
+CLAUDE.md
+**/*_test.go
+**/testdata
+.env
+.env.*
