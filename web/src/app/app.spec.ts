@@ -16,10 +16,12 @@ async function renderAppAt(url: string) {
 }
 
 describe('App routing', () => {
-  it('redirects the empty path to the pets feature', async () => {
+  it('shows the public landing page at the empty path, outside the shell', async () => {
     const { router } = await renderAppAt('/');
-    expect(router.url).toBe('/pets');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Pets' })).toBeTruthy();
+    expect(router.url).toBe('/');
+    expect(await screen.findByRole('heading', { level: 1, name: /historia zdrowia/i })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /otwórz/i })[0].getAttribute('href')).toBe('/pets');
   });
 
   it.each([
@@ -39,7 +41,8 @@ describe('App routing', () => {
   });
 
   it('defines every top-level feature as a lazy route', () => {
-    const features = routes.filter((r) => r.path && r.path !== '**');
+    const shell = routes.find((r) => r.children);
+    const features = (shell?.children ?? []).filter((r) => r.path && r.path !== '**');
     expect(features.map((r) => r.path)).toEqual(['pets', 'reminders', 'account']);
     for (const route of features) {
       expect(route.loadChildren).toBeTypeOf('function');
