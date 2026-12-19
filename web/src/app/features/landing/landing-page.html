@@ -50,6 +50,16 @@
     </div>
   </section>
 
+  <section class="wrap cutaway">
+    <img
+      src="landing/clinic-cutaway.webp"
+      alt="Przekrój nowoczesnej kliniki weterynaryjnej: gabinety, recepcja, poczekalnia, salon pielęgnacji i hotel dla zwierząt"
+      width="1600"
+      height="900"
+      loading="lazy"
+    />
+  </section>
+
   <section class="band" id="funkcje">
     <div class="wrap">
       <h2>Wszystko, czego potrzebuje opieka nad pupilem</h2>
@@ -93,7 +103,7 @@
           }
         </ul>
       </div>
-      <div class="art" aria-hidden="true"><mat-icon>{{ c.icon }}</mat-icon></div>
+      <div class="art"><img [src]="c.img" [alt]="c.alt" width="575" height="391" loading="lazy" /></div>
     </div>
   </section>
 
