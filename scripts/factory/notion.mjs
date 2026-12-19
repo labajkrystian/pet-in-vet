@@ -44,6 +44,23 @@ export function createClient({ token, apiVersion = '2025-09-03', fetchImpl = glo
     async getPage(pageId) {
       return request('GET', `/pages/${pageId}`);
     },
+    async createPage(dataSourceId, properties, children) {
+      return request('POST', '/pages', {
+        parent: { type: 'data_source_id', data_source_id: dataSourceId },
+        properties,
+        ...(children ? { children } : {}),
+      });
+    },
+    async blockChildren(blockId) {
+      const out = [];
+      let cursor;
+      do {
+        const res = await request('GET', `/blocks/${blockId}/children?page_size=100${cursor ? `&start_cursor=${cursor}` : ''}`);
+        out.push(...res.results);
+        cursor = res.has_more ? res.next_cursor : undefined;
+      } while (cursor);
+      return out;
+    },
   };
 }
 
@@ -81,6 +98,32 @@ export function toTask(page) {
     hold: p['Hold']?.checkbox ?? false,
     attempts: p['Attempts']?.number ?? 0,
     notes: plain(p['Agent notes']),
+    rules: (p['Business rules']?.relation ?? []).map((r) => r.id),
+    decisions: (p['Decisions']?.relation ?? []).map((r) => r.id),
+  };
+}
+
+// A page of the "Business rules" or "Architecture decisions" databases.
+export function toDoc(page) {
+  const p = page.properties ?? {};
+  return {
+    pageId: page.id,
+    url: page.url,
+    id: plain(p['ID']),
+    name: plain(p['Name']),
+    status: p['Status']?.select?.name ?? '',
+    area: p['Area']?.select?.name ?? '',
+    rule: plain(p['Rule']),
+    why: plain(p['Why']),
+    context: plain(p['Context']),
+    decision: plain(p['Decision']),
+    consequences: plain(p['Consequences']),
+    alternatives: plain(p['Alternatives']),
+    source: plain(p['Source']),
+    lastCheck: p['Last impact check']?.date?.start ?? '',
+    created: page.created_time ?? '',
+    edited: page.last_edited_time ?? '',
+    tasks: (p['Tasks']?.relation ?? []).map((r) => r.id),
   };
 }
 
@@ -95,7 +138,21 @@ export const set = {
   pr: (url) => ({ PR: { url: url || null } }),
   attempts: (n) => ({ Attempts: { number: n } }),
   hold: (b) => ({ Hold: { checkbox: !!b } }),
+  lastCheck: (iso) => ({ 'Last impact check': { date: { start: iso } } }),
+  impactNotes: (v) => ({ 'Impact notes': text(v) }),
 };
+
+// Property builders for creating a rule page.
+export const ruleProps = ({ id, name, area, rule, why, source, taskPageId }) => ({
+  Name: { title: [{ type: 'text', text: { content: String(name).slice(0, 200) } }] },
+  ID: text(id),
+  ...(area ? { Area: { select: { name: area } } } : {}),
+  Rule: text(rule),
+  Why: text(why),
+  Status: { select: { name: 'Proposed' } },
+  Source: text(source),
+  ...(taskPageId ? { Tasks: { relation: [{ id: taskPageId }] } } : {}),
+});
 
 export function merge(...parts) {
   return Object.assign({}, ...parts);

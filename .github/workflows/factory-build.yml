@@ -88,6 +88,11 @@ jobs:
             node scripts/factory/factory.mjs block "$TASK" "$(cat .factory/out/notes.txt)"
           fi
 
+      - name: Propose new business rules
+        if: steps.result.outputs.status == 'done'
+        continue-on-error: true   # proposals are a courtesy; never fail the build over them
+        run: node scripts/factory/factory.mjs propose-rules "$TASK"
+
       - name: Guardrails
         if: steps.result.outputs.status == 'done'
         run: |

@@ -51,6 +51,17 @@ and commits the merge. The push sends the PR back through review, so `factory:ap
 approves again. If the conflict needs a product decision, the PR gets `factory:needs-human` with an explanation.
 To resolve one by hand from the Actions tab: *factory-resolve* → PR number.
 
+## Docs in Notion: the source of truth
+
+Everything goes through Notion: the board, the docs, the rules. Hub: https://app.notion.com/p/43bfe0af6ea7813c8c1be929757ed519
+
+- **Pages** (English, because agents read them): product overview, how the system works, working agreement.
+- **Business rules** (BR-xx) and **Architecture decisions** (ADR-xxx) are databases. Each has a status. Only **Accepted** items bind agents; **Proposed** ones are suggestions nobody decided. Rules and decisions link to the tasks they affect.
+- Every agent prompt gets the docs (`{{DOCS}}`), with the rules linked to its task first. Builders may not invent logic: new behaviour goes into `rulesProposed` in `result.json` and becomes a Proposed rule in Notion for you to accept.
+- **Docs gate:** `factory-dispatch` starts no new builder while the docs are unreachable (it fails with a clear error). Fix: in Notion open the "petInVet: Docs" page, ••• > Connections, add the factory integration. Reviewers and fixers continue with a warning.
+- **Every PR has a task.** `factory-pr-check` registers a task for a PR with no task id in the title (and renames the PR), and fails a PR whose title names an unknown task. Every task is on the board.
+- **Impact check.** When you edit an Accepted rule or decision, `factory-dispatch` sees it (its edit time is newer than "Last impact check"), pauses new builders, and `factory-impact` runs an agent that compares the change with every task that is not Done. Conflicting tasks go on Hold with a note `LOGIC CHANGE BR-xx: ...`, their PRs get `factory:needs-human`, and the rule's "Impact notes" show the result. Release a task by editing it and unticking Hold. Rules that existed on 2026-12-19 are stamped as the baseline without a check.
+
 ## Setup (about 20 minutes, once)
 
 1. **Repo.** Done: this repo, `labajkrystian/pet-in-vet`.
