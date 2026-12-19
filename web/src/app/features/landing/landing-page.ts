@@ -11,6 +11,8 @@ interface Audience {
   readonly text: string;
   readonly points: readonly string[];
   readonly icon: string;
+  readonly img: string;
+  readonly alt: string;
 }
 
 interface Faq {
@@ -35,6 +37,8 @@ export class LandingPage {
       text: 'Szczepienia, wizyty, leki i wyniki badań w jednym miejscu. Koniec z szukaniem książeczki zdrowia przed każdą wizytą.',
       points: ['Profil każdego zwierzaka', 'Wizyty i zabiegi na osi czasu', 'Dokumenty zawsze pod ręką'],
       icon: 'pets',
+      img: 'landing/owner-pets.webp',
+      alt: 'Opiekunka głaszcze psa, obok siedzi kot',
     },
     {
       id: 'reminders',
@@ -43,6 +47,8 @@ export class LandingPage {
       text: 'Ustaw przypomnienia o szczepieniach, odrobaczaniu i kontrolach. Aplikacja przypomni, zanim termin minie.',
       points: ['Powiadomienia na telefonie', 'Cykliczne terminy', 'Spokój w kalendarzu'],
       icon: 'notifications',
+      img: 'landing/clinic-building.webp',
+      alt: 'Nowoczesna klinika weterynaryjna',
     },
     {
       id: 'vet',
@@ -51,6 +57,8 @@ export class LandingPage {
       text: 'Lekarz widzi dotychczasowe leczenie, uczulenia i szczepienia, więc diagnoza i decyzje są szybsze i bezpieczniejsze.',
       points: ['Czytelna historia leczenia', 'Mniej pytań w poczekalni', 'Wspólna wiedza opiekuna i lekarza'],
       icon: 'medical_services',
+      img: 'landing/vet-exam.webp',
+      alt: 'Lekarka weterynarii bada psa na stole zabiegowym',
     },
   ];
 

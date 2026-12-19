@@ -66,8 +66,10 @@ p { line-height: 1.6; }
 .panel ul { list-style: none; padding: 0; display: grid; gap: 10px; }
 .panel li { display: flex; gap: 8px; align-items: center; }
 .panel li mat-icon { color: var(--brand); }
-.art { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 24px; background: radial-gradient(circle at 30% 30%, #fff, #b8e3e8); }
-.art mat-icon { font-size: 96px; width: 96px; height: 96px; color: var(--brand); }
+.art { display: grid; place-items: center; }
+.art img { width: 100%; height: auto; max-height: 320px; object-fit: contain; mix-blend-mode: multiply; }
+.cutaway { padding-top: 24px; padding-bottom: 24px; }
+.cutaway img { display: block; width: 100%; height: auto; border-radius: 24px; }
 
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; }
 .num { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #4fd8e8; color: var(--brand-dark); font-weight: 700; font-size: 1.2rem; margin-bottom: 16px; }
