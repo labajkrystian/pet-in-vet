@@ -42,11 +42,20 @@ dev: .env
 	 echo "  Mailpit SMTP   localhost:$${MAILPIT_SMTP_PORT:-1025}"; \
 	 echo "  Mailpit UI     http://localhost:$${MAILPIT_UI_PORT:-8025}"
 
+# Every check runs and reports; the target fails if any of them failed.
 dev-check: .env
-	@set -a; . ./.env; set +a; \
-	 $(COMPOSE) exec -T postgres psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc 'show server_version' \
-	   | grep -q '^16\.' && echo "ok    PostgreSQL 16 answers queries"; \
-	 node scripts/dev/check-stack.mjs
+	@set -a; . ./.env; set +a; failed=0; \
+	 if ver=$$($(COMPOSE) exec -T postgres psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc 'show server_version'); then \
+	   ver=$$(echo "$$ver" | tr -d '[:space:]'); \
+	   case "$$ver" in \
+	     16.*) echo "ok    PostgreSQL 16 answers queries ($$ver)";; \
+	     *) echo "FAIL  PostgreSQL 16 answers queries: server reports version '$$ver', expected 16.x"; failed=1;; \
+	   esac; \
+	 else \
+	   echo "FAIL  PostgreSQL 16 answers queries: psql failed (is the stack up? run make dev)"; failed=1; \
+	 fi; \
+	 node scripts/dev/check-stack.mjs || failed=1; \
+	 exit $$failed
 
 dev-down:
 	$(COMPOSE) --profile app down
