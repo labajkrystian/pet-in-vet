@@ -35,7 +35,7 @@ test('make gen runs oapi-codegen for Go and openapi-generator for Angular', () =
   const gen = dryRun('gen');
   // Pinned to the go.mod version: the embedded spec's compressed bytes differ between Go releases.
   const goVersion = readFileSync(join(root, 'api/go.mod'), 'utf8').match(/^go (\S+)/m)[1];
-  assert.ok(gen.includes(`cd api && GOTOOLCHAIN=go${goVersion} go generate ./internal/apigen`), gen);
+  assert.ok(gen.includes(`cd api && GOTOOLCHAIN=go${goVersion} go generate ./...`), gen);
   assert.match(gen, /cd openapi && npm run gen/);
   assert.match(read('api/internal/apigen/generate.go'), /go:generate go tool oapi-codegen .*openapi\/openapi\.yaml/);
   assert.match(read('api/go.mod'), /^tool github\.com\/oapi-codegen\/oapi-codegen\/v2\/cmd\/oapi-codegen$/m);
