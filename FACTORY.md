@@ -1,5 +1,7 @@
 # petInVet AI software factory
 
+This file covers setup and controls. The full explanation of every step and workflow is in the [README](README.md#the-software-factory).
+
 Notion is the storyboard. Claude agents are the workers. GitHub Actions is the conveyor belt. You approve what ships.
 
 ```
@@ -26,13 +28,13 @@ Notion is the storyboard. Claude agents are the workers. GitHub Actions is the c
 | Path | What it does |
 | --- | --- |
 | `.factory/config.json` | Notion data source, WIP limit (3), attempts, fix rounds, auto-merge, models, area → agent map |
-| `.factory/prompts/builder.md`, `reviewer.md`, `fixer.md` | Agent prompts. Filled with the task's description and acceptance criteria from Notion |
+| `.factory/prompts/builder.md`, `reviewer.md`, `fixer.md`, `resolver.md`, `impact.md` | Agent prompts. Filled with the task's description and acceptance criteria from Notion |
 | `.factory/areas/*.md` | Conventions per area (BE, UI, Mobile, Infra), pulled from the design doc |
 | `CLAUDE.md`, `api/CLAUDE.md`, `web/CLAUDE.md` | Repo rules every agent reads |
-| `scripts/factory/factory.mjs` | CLI the workflows call: `dispatch`, `prompt`, `info`, `in-review`, `done`, `fail`, `block`, `note` |
+| `scripts/factory/factory.mjs` | CLI the workflows call: `dispatch`, `prompt`, `info`, `in-review`, `done`, `fail`, `block`, `note`, `docs`, `impact-scan`, `apply-impact`, `propose-rules`, `adopt-pr` |
 | `scripts/factory/plan.mjs` | Scheduling logic (dependencies, WIP limit, priority). Tested in `scripts/factory/test/` |
 | `scripts/factory/local.sh` | Run the same factory on your laptop with one git worktree per task |
-| `.github/workflows/factory-*.yml` | dispatch (+ conflict scan), build, review (+ fix), resolve, merged |
+| `.github/workflows/factory-*.yml` | dispatch (+ conflict scan), build, review (+ fix), resolve, impact, pr-check, merged |
 
 The Notion board already has what the factory needs: Status (Not started, Ready, In progress, In review, Done), Agent, PR,
 plus three fields added for the factory: **Hold** (tick to keep the factory away from a task), **Attempts**, **Agent notes**
