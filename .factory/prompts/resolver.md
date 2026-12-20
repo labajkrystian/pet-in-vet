@@ -10,6 +10,12 @@ The merge is in progress: the conflicted files contain `<<<<<<<` / `=======` / `
 
 {{CONTEXT}}
 
+## Reference: Notion docs
+
+{{DOCS}}
+
+The Accepted rules and decisions above are binding; Proposed ones are not. Do not change behaviour that a rule defines.
+
 ## Area guide
 
 {{AREA_GUIDE}}

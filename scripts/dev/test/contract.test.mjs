@@ -77,7 +77,7 @@ test('CI runs the contract check on every pull request', () => {
 
 test('the API image builds with the Go version from go.mod', () => {
   const goVersion = read('api/go.mod').match(/^go (\d+\.\d+)/m)[1];
-  const from = read('deploy/api.Dockerfile').match(/^FROM golang:(\S+?)(?:-\S+)? AS build$/m);
-  assert.ok(from, 'deploy/api.Dockerfile must build from a golang:<version> image');
+  const from = read('api/Dockerfile').match(/^FROM golang:(\S+?)(?:-\S+)? AS build$/m);
+  assert.ok(from, 'api/Dockerfile must build from a golang:<version> image');
   assert.equal(from[1], goVersion, 'Dockerfile Go version must match api/go.mod, or go mod download fails');
 });

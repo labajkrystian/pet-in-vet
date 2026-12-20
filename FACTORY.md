@@ -1,5 +1,7 @@
 # petInVet AI software factory
 
+This file covers setup and controls. The full explanation of every step and workflow is in the [README](README.md#the-software-factory).
+
 Notion is the storyboard. Claude agents are the workers. GitHub Actions is the conveyor belt. You approve what ships.
 
 ```
@@ -26,13 +28,13 @@ Notion is the storyboard. Claude agents are the workers. GitHub Actions is the c
 | Path | What it does |
 | --- | --- |
 | `.factory/config.json` | Notion data source, WIP limit (3), attempts, fix rounds, auto-merge, models, area → agent map |
-| `.factory/prompts/builder.md`, `reviewer.md`, `fixer.md` | Agent prompts. Filled with the task's description and acceptance criteria from Notion |
+| `.factory/prompts/builder.md`, `reviewer.md`, `fixer.md`, `resolver.md`, `impact.md` | Agent prompts. Filled with the task's description and acceptance criteria from Notion |
 | `.factory/areas/*.md` | Conventions per area (BE, UI, Mobile, Infra), pulled from the design doc |
 | `CLAUDE.md`, `api/CLAUDE.md`, `web/CLAUDE.md` | Repo rules every agent reads |
-| `scripts/factory/factory.mjs` | CLI the workflows call: `dispatch`, `prompt`, `info`, `in-review`, `done`, `fail`, `block`, `note` |
+| `scripts/factory/factory.mjs` | CLI the workflows call: `dispatch`, `prompt`, `info`, `in-review`, `done`, `fail`, `block`, `note`, `docs`, `impact-scan`, `apply-impact`, `propose-rules`, `adopt-pr` |
 | `scripts/factory/plan.mjs` | Scheduling logic (dependencies, WIP limit, priority). Tested in `scripts/factory/test/` |
 | `scripts/factory/local.sh` | Run the same factory on your laptop with one git worktree per task |
-| `.github/workflows/factory-*.yml` | dispatch (+ conflict scan), build, review (+ fix), resolve, merged |
+| `.github/workflows/factory-*.yml` | dispatch (+ conflict scan), build, review (+ fix), resolve, impact, pr-check, merged |
 
 The Notion board already has what the factory needs: Status (Not started, Ready, In progress, In review, Done), Agent, PR,
 plus three fields added for the factory: **Hold** (tick to keep the factory away from a task), **Attempts**, **Agent notes**
@@ -50,6 +52,17 @@ Every push to `main` also checks the open factory PRs. Any that no longer merge 
 and commits the merge. The push sends the PR back through review, so `factory:approved` is removed until the reviewer
 approves again. If the conflict needs a product decision, the PR gets `factory:needs-human` with an explanation.
 To resolve one by hand from the Actions tab: *factory-resolve* → PR number.
+
+## Docs in Notion: the source of truth
+
+Everything goes through Notion: the board, the docs, the rules. Hub: https://app.notion.com/p/43bfe0af6ea7813c8c1be929757ed519
+
+- **Pages** (English, because agents read them): product overview, how the system works, working agreement.
+- **Business rules** (BR-xx) and **Architecture decisions** (ADR-xxx) are databases. Each has a status. Only **Accepted** items bind agents; **Proposed** ones are suggestions nobody decided. Rules and decisions link to the tasks they affect.
+- Every agent prompt gets the docs (`{{DOCS}}`), with the rules linked to its task first. Builders may not invent logic: new behaviour goes into `rulesProposed` in `result.json` and becomes a Proposed rule in Notion for you to accept.
+- **Docs gate:** `factory-dispatch` starts no new builder while the docs are unreachable (it fails with a clear error). Fix: in Notion open the "petInVet: Docs" page, ••• > Connections, add the factory integration. Reviewers and fixers continue with a warning.
+- **Every PR has a task.** `factory-pr-check` registers a task for a PR with no task id in the title (and renames the PR), and fails a PR whose title names an unknown task. Every task is on the board.
+- **Impact check.** When you edit an Accepted rule or decision, `factory-dispatch` sees it (its edit time is newer than "Last impact check"), pauses new builders, and `factory-impact` runs an agent that compares the change with every task that is not Done. Conflicting tasks go on Hold with a note `LOGIC CHANGE BR-xx: ...`, their PRs get `factory:needs-human`, and the rule's "Impact notes" show the result. Release a task by editing it and unticking Hold. Rules that existed on 2026-12-19 are stamped as the baseline without a check.
 
 ## Setup (about 20 minutes, once)
 
@@ -80,7 +93,7 @@ To resolve one by hand from the Actions tab: *factory-resolve* → PR number.
   read *Agent notes*, fix the card, untick Hold.
 - **Throughput and usage**: `wipLimit` in `.factory/config.json`. Each task is one Claude session (plus review and up to two fix rounds), all on your subscription's usage limits.
 - **Auto-merge**: set `"autoMerge": true` to let approved size-S PRs merge themselves once CI passes. Everything else waits for you.
-- **Models**: `--model` in the three agent steps (Opus 5.5 by default; Sonnet 5.5 is cheaper for S tasks).
+- **Models**: `--model` in the three agent steps (Sonnet 5.5 by default, which keeps usage on your subscription low; switch to `claude-opus-5-5` if quality needs it).
 - **Co-author**: `coAuthor` in `.factory/config.json` (Krystian). A git hook adds a `Co-authored-by` trailer to every agent commit, and every factory PR is assigned to them and credits them.
 - **Run one task by hand**: Actions → *factory-build* → task ID. Or locally: `NOTION_TOKEN=… scripts/factory/local.sh BE-03`.
   Don't run local and Actions at the same time (pause Actions first).

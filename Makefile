@@ -2,7 +2,7 @@
 #
 #   make dev       start the local stack (PostgreSQL 16, MinIO, Mailpit) and wait until it is healthy
 #   make dev-check check that the running stack is reachable from the host
-#   make dev-down  stop the local stack (data volumes are kept; `docker compose down -v` wipes them)
+#   make dev-down  stop the local stack and the app profile (data volumes are kept; `docker compose down -v` wipes them)
 #   make gen       generate code from openapi/openapi.yaml (Go server types, Angular client)
 #   make gen-check regenerate, compile the generated code and fail if it differs from what is committed (CI)
 #   make lint      lint everything that exists: repo config, openapi contract, api/, web/
@@ -50,7 +50,7 @@ dev-check: .env
 	 node scripts/dev/check-stack.mjs
 
 dev-down:
-	$(COMPOSE) down
+	$(COMPOSE) --profile app down
 
 # Contract tooling (openapi-generator, TypeScript, Angular typings) lives in openapi/. Needs Node.js and Java 11+.
 openapi/node_modules: openapi/package.json openapi/package-lock.json

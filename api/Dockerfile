@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+# One distroless image for the petInVet Go API and, once api/cmd/worker exists, the worker.
+# Every binary under cmd/ lands in /usr/local/bin; the command is chosen at run time:
+#   docker run petinvet-api            -> runs the API server (default)
+#   docker run petinvet-api worker     -> runs the worker
+# Build: docker build -t petinvet-api api
+# Configuration comes only from environment variables at run time (see .env.example); nothing secret is baked in.
+# Each line is explained in docs/devops/00-containers.md.
+
+# ---- build stage: full Go toolchain, thrown away after the build ----
+FROM golang:1.26-bookworm AS build
+WORKDIR /src
+
+# Dependencies first: this layer is cached until go.mod or go.sum change.
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+
+COPY . .
+# Static binaries (no libc), no paths or debug symbols: every command under cmd/ goes to /out.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/...
+
+# ---- runtime stage: CA certificates, tzdata and our binaries, no shell, no package manager ----
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/ /usr/local/bin/
+# 65532 is the "nonroot" user of distroless; numeric so Kubernetes runAsNonRoot can verify it.
+USER 65532:65532
+EXPOSE 8080
+CMD ["server"]
