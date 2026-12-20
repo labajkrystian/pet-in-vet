@@ -96,7 +96,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           for n in $(gh pr list -R "$REPO" --state open --json number,headRefName,labels \
-                       --jq '.[] | select(.headRefName | startswith("agent/")) | select([.labels[].name] | index("factory:needs-human") | not) | .number'); do
+                       --jq '.[] | select(.headRefName | startswith("agent/")) | select([.labels[].name] | index("factory:conflict-human") | not) | .number'); do
             m=null
             for i in $(seq 1 10); do   # GitHub computes mergeability in the background
               m=$(gh api "repos/$REPO/pulls/$n" --jq '.mergeable')

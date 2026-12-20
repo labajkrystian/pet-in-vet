@@ -179,6 +179,7 @@ with `gh workflow run`.
 | `factory` | The PR was opened by the factory |
 | `factory:approved` | The reviewer approved and CI is green. Ready for you to merge |
 | `factory:fix-1`, `factory:fix-2` | The fixer is working on review round 1 or 2 |
+| `factory:conflict-human` | A conflict needs a product decision; dispatch stops retrying the resolver until you resolve it |
 | `factory:needs-human` | The factory gave up or needs a decision: read the PR comment and the task's *Agent notes* |
 
 ### The agents

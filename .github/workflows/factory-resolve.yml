@@ -108,7 +108,8 @@ jobs:
           status=$(node -e "console.log(require('./$f').status)")
           summary=$(node -e "console.log(require('./$f').summary || '')")
           if [ "$status" != "done" ]; then
-            gh pr edit "$PR" --add-label factory:needs-human
+            gh label create factory:conflict-human --force >/dev/null
+            gh pr edit "$PR" --add-label factory:needs-human --add-label factory:conflict-human
             gh pr comment "$PR" --body "**Merge conflict needs a human.** $summary"
             node scripts/factory/factory.mjs note "$TASK" "Merge conflict needs a human: $summary"
             exit 1
@@ -133,7 +134,7 @@ jobs:
           if make -n gen-check >/dev/null 2>&1; then make gen-check; fi   # generated code must match the contract
           git -c http.https://github.com/.extraheader= push \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$HEAD_REF"
-          gh pr edit "$PR" --remove-label factory:approved || true
+          gh pr edit "$PR" --remove-label factory:approved --remove-label factory:conflict-human || true
           if [ -f .factory/out/summary.txt ]; then
             gh pr comment "$PR" --body "**Merged \`$base\` and resolved conflicts.** $(cat .factory/out/summary.txt)"$'\n\n'"Checks passed; review runs again. Run: $GITHUB_RUN_URL"
           fi
