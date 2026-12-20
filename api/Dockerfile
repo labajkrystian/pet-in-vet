@@ -8,7 +8,7 @@
 # Each line is explained in docs/devops/00-containers.md.
 
 # ---- build stage: full Go toolchain, thrown away after the build ----
-FROM golang:1.25-bookworm AS build
+FROM golang:1.26-bookworm AS build
 WORKDIR /src
 
 # Dependencies first: this layer is cached until go.mod or go.sum change.
