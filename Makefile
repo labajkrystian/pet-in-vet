@@ -2,11 +2,11 @@
 #
 #   make dev       start the local stack (PostgreSQL 16, MinIO, Mailpit) and wait until it is healthy
 #   make dev-check check that the running stack is reachable from the host
-#   make dev-down  stop the local stack (data volumes are kept; `docker compose down -v` wipes them)
+#   make dev-down  stop the local stack and the app profile (data volumes are kept; `docker compose down -v` wipes them)
 #   make migrate-up   apply all database migrations to DATABASE_URL from .env
 #   make migrate-down roll back all database migrations on DATABASE_URL from .env
 #   make gen       generate code: openapi/openapi.yaml (Go server types, Angular client), sqlc queries
-#   make lint      lint everything that exists: repo config, api/, web/
+#   make lint      lint everything that exists: repo config, openapi contract, api/, web/
 #   make test      test everything that exists: repo checks, api/, web/
 #
 # api/ and web/ steps run only once those projects exist (go.mod / package.json), so the
@@ -18,11 +18,13 @@ SHELL := /bin/bash
 
 COMPOSE ?= docker compose
 GOLANGCI_LINT ?= golangci-lint
+OPENAPI ?= openapi/openapi.yaml
+SPECTRAL ?= npx --yes @stoplight/spectral-cli@6.17.1
 
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down migrate-up migrate-down gen lint test lint-repo test-repo lint-api test-api lint-web test-web
+.PHONY: help dev dev-check dev-down migrate-up migrate-down gen lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -49,7 +51,7 @@ dev-check: .env
 	 node scripts/dev/check-stack.mjs
 
 dev-down:
-	$(COMPOSE) down
+	$(COMPOSE) --profile app down
 
 migrate-up: .env
 	@set -a; . ./.env; set +a; cd api && go run ./cmd/migrate up
@@ -66,7 +68,7 @@ ifneq ($(HAS_WEB),)
 endif
 	@true
 
-lint: lint-repo lint-api lint-web
+lint: lint-repo lint-contract lint-api lint-web
 test: test-repo test-api test-web
 
 # Repo-level checks: the compose file must parse.
@@ -76,6 +78,10 @@ lint-repo:
 # Repo-level tests: layout, local stack definition, .env.example and Makefile targets (needs Docker).
 test-repo:
 	node --test scripts/dev/test/*.test.mjs
+
+# Contract lint: openapi/openapi.yaml against .spectral.yaml. Warnings fail the build.
+lint-contract:
+	$(SPECTRAL) lint $(OPENAPI) --ruleset .spectral.yaml --fail-severity=warn
 
 lint-api:
 ifneq ($(HAS_API),)
@@ -100,5 +106,6 @@ endif
 test-web:
 ifneq ($(HAS_WEB),)
 	cd web && npm test -- --watch=false
+	cd web && npm run test:mobile
 endif
 	@true

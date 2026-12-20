@@ -3,7 +3,6 @@ package httpserver_test
 import (
 	"bytes"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -16,7 +15,7 @@ import (
 )
 
 func TestHealthz(t *testing.T) {
-	srv := httptest.NewServer(httpserver.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil))))
+	srv := httptest.NewServer(httpserver.NewRouter(slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
 
 	resp, err := http.Get(srv.URL + "/healthz")
@@ -31,7 +30,7 @@ func TestHealthz(t *testing.T) {
 }
 
 func TestFallbacksAreProblems(t *testing.T) {
-	r := httpserver.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r := httpserver.NewRouter(slog.New(slog.DiscardHandler))
 	tests := []struct {
 		method, path string
 		status       int

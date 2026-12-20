@@ -15,6 +15,17 @@ which is already checked out. This is attempt {{ATTEMPT}}.
 Notion card: {{NOTION_URL}}
 Design doc (source of truth for architecture, data model and API): {{DESIGN_DOC}}
 
+## How the app works and what it must do (Notion docs)
+
+{{DOCS}}
+
+### Logic rules for every agent
+
+- The **Accepted** business rules (BR-xx) and architecture decisions (ADR-xxx) above are binding. Do not contradict them.
+- **Proposed** rules are suggestions that nobody has decided. Do not implement them as if they were final.
+- Do not invent business logic. If the task needs a behaviour no rule covers (limits, permissions, edge cases, defaults), choose the simplest reading, implement it, and list it under `rulesProposed` in `result.json`. A human accepts or rejects it in Notion.
+- If the task conflicts with an Accepted rule or decision, do not guess: write `"status": "blocked"` and name the rule id in `summary`.
+
 ## Area guide
 
 {{AREA_GUIDE}}
@@ -43,9 +54,14 @@ Write `.factory/out/result.json` (this folder is git-ignored) with:
   "status": "done",
   "summary": "2-5 sentences for the PR description: what changed and how it meets each acceptance criterion",
   "tests": "the commands you ran and their result",
-  "followups": "anything out of scope you noticed, or empty"
+  "followups": "anything out of scope you noticed, or empty",
+  "rulesProposed": [
+    { "name": "short title", "area": "Pets|Visits|Auth|Reminders|Sharing|General (best fit)", "rule": "the behaviour you implemented, one or two sentences", "why": "why it is needed" }
+  ]
 }
 ```
 
-If you cannot finish (a dependency is missing, the task is ambiguous, or the criteria conflict with the design doc),
+If you cannot finish (a dependency is missing, the task is ambiguous, or the criteria conflict with the design doc or an Accepted rule),
 write `"status": "blocked"` with a clear `"summary"` of what a human must decide, commit nothing half-done, and stop.
+
+Before you finish: if `make gen-check` exists, run `make gen` as the very last code change and then `make gen-check`, so generated code matches the final `openapi/openapi.yaml`. CI fails otherwise.

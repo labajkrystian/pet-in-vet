@@ -5,9 +5,15 @@ info:
   description: |
     Contract between the Go API (api/) and the Angular app (web/).
     Edit this file first, then run `make gen`. Endpoints are added by the backend tasks.
+  contact:
+    name: petInVet
+    url: https://github.com/labajkrystian/pet-in-vet
 servers:
   - url: http://localhost:8080
     description: Local development
+tags:
+  - name: system
+    description: Operational endpoints such as health checks.
 paths:
   /healthz:
     get:

@@ -15,6 +15,8 @@ permissions:
   pull-requests: write
   issues: write
   id-token: write
+  checks: read
+  actions: read
 
 env:
   NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
@@ -37,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
+        with: { go-version-file: api/go.mod, cache: false }   # same Go as CI: generated code differs between Go releases
 
       - id: id
         run: node scripts/factory/factory.mjs id-from-branch "$HEAD_REF"
@@ -58,12 +60,23 @@ jobs:
 
             ${{ steps.prompt.outputs.text }}
           claude_args: >-
-            --model claude-opus-5-5
+            --model claude-sonnet-5-5
             --max-turns 60
             --allowedTools "Read,Glob,Grep,Write,
             mcp__github_inline_comment__create_inline_comment,
             Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),
             Bash(git diff:*),Bash(git log:*),Bash(make lint:*),Bash(make test:*),Bash(go test:*),Bash(go vet:*),Bash(npm test:*),Bash(npm run lint:*)"
+
+      - name: Wait for CI (never approve while it is red)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          [ -f .factory/out/verdict.json ] || { echo "Reviewer wrote no verdict.json"; exit 1; }
+          node scripts/factory/ci-gate.mjs "$GITHUB_REPOSITORY" "$SHA" .factory/out/verdict.json
+          if [ -f .factory/out/verdict.json.ci-override ]; then
+            gh pr comment "$PR" --body "**Not approved: CI is red.** The code review passed, but $(node -e "console.log(require('./.factory/out/verdict.json').summary.split('.')[0])"). Sending it to the fixer."
+          fi
 
       - name: Decide
         id: decide
@@ -123,7 +136,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
+        with: { go-version-file: api/go.mod, cache: false }   # same Go as CI: generated code differs between Go releases
       - uses: actions/download-artifact@v4
         with:
           name: review-issues
@@ -142,9 +155,10 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # your Claude subscription (claude setup-token)
+          show_full_output: true
           prompt: ${{ steps.prompt.outputs.text }}
           claude_args: >-
-            --model claude-opus-5-5
+            --model claude-sonnet-5-5
             --max-turns 80
             --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite,
             Bash(make:*),Bash(go:*),Bash(gofmt:*),Bash(golangci-lint:*),Bash(sqlc:*),
@@ -161,6 +175,7 @@ jobs:
           fi
           scripts/factory/ensure-trailers.sh "$start"
           if [ -f Makefile ]; then make lint test; fi
+          if make -n gen-check >/dev/null 2>&1; then make gen-check; fi   # generated code must match the contract
           # The Claude action rewires git credentials to its own app token and revokes it when it ends,
           # so push with the factory token explicitly.
           git -c http.https://github.com/.extraheader= push \

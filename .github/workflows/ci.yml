@@ -1,4 +1,9 @@
-# Lint, unit tests and build for every push and pull request.
+# CI for every pull request and every push to main.
+# Fails on: repo checks, OpenAPI contract lint (Spectral), Go lint (go vet, golangci-lint) and tests,
+# web lint (ESLint), tests, build and mobile checks, the API Docker image (build, size, non-root,
+# GET /healthz via `docker compose --profile app`) and the Android debug APK.
+# Jobs run the same checks as `make lint test` locally; the repo checks in scripts/dev/test/ci.test.mjs
+# keep this file honest (triggers and required checks).
 name: ci
 
 on:
@@ -13,7 +18,33 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  GOLANGCI_LINT_VERSION: v2.16.0
+
 jobs:
+  repo:
+    name: repo (compose config, repo checks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make lint-repo
+      - run: make test-repo
+
+  contract:
+    name: contract (Spectral lint of openapi.yaml)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make lint-contract
+
   api:
     name: api (lint, generated code, test)
     runs-on: ubuntu-latest
@@ -28,9 +59,10 @@ jobs:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
       - run: go vet ./...
-      - uses: golangci/golangci-lint-action@v8
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
         with:
-          version: latest
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
           working-directory: api
       - name: generated code is up to date (sqlc)
         run: |
@@ -58,3 +90,62 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
+      - run: npm run test:mobile
+
+  docker:
+    name: docker (API image, size, non-root, compose app profile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build distroless API image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          file: api/Dockerfile
+          push: false
+          load: true
+          tags: petinvet-api:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Image is under 40 MB and runs as non-root
+        run: node scripts/dev/check-image.mjs petinvet-api:local
+      - name: docker compose --profile app serves GET /healthz 200
+        run: |
+          docker compose --env-file .env.example --profile app up -d --no-build --wait postgres minio mailpit api
+          node scripts/dev/check-app.mjs
+      - name: API logs
+        if: always()
+        run: docker compose --env-file .env.example --profile app logs api
+      - name: Stop the stack
+        if: always()
+        run: docker compose --env-file .env.example --profile app down -v
+
+  android:
+    name: android (cap sync, assembleDebug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # Capacitor 8 builds with JDK 21. The Android SDK is preinstalled on ubuntu-latest (ANDROID_HOME).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run android:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petinvet-debug-apk
+          path: web/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7

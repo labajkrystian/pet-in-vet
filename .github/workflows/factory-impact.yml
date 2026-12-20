@@ -1,0 +1,63 @@
+# Impact check: a business rule or architecture decision changed in Notion. An agent compares it with every
+# open task; conflicting tasks go On hold (with a note) and their PRs get `factory:needs-human`.
+# Started by factory-dispatch when it finds a rule or decision edited since its "Last impact check".
+name: factory-impact
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: factory-impact
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: write
+  id-token: write
+
+env:
+  NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+  GITHUB_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
+
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - id: scan
+        run: node scripts/factory/factory.mjs impact-scan
+
+      - id: prompt
+        if: steps.scan.outputs.changed != '0'
+        run: |
+          delim="EOF_$RANDOM$RANDOM"
+          { echo "text<<$delim"; node scripts/factory/factory.mjs impact-prompt; echo "$delim"; } >> "$GITHUB_OUTPUT"
+
+      - name: Impact agent
+        if: steps.scan.outputs.changed != '0'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions
+          show_full_output: true
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 30
+            --allowedTools "Read,Write,Glob,Grep,Bash(ls:*),Bash(cat:*),Bash(mkdir:*)"
+
+      - name: Hold conflicting tasks
+        if: steps.scan.outputs.changed != '0'
+        run: node scripts/factory/factory.mjs apply-impact
+
+      # Builders were paused while the check ran; start them again without waiting for the next cron.
+      - name: Resume dispatch
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run factory-dispatch.yml --ref "${{ github.event.repository.default_branch }}"
