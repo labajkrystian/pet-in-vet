@@ -39,6 +39,11 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version-file: api/go.mod, cache: false }   # same Go as CI: generated code differs between Go releases
 
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }   # contract lint (openapi-generator) needs Java
+      - name: Install web dependencies (make lint and make test need them)
+        run: if [ -f web/package-lock.json ]; then npm ci --prefix web; fi
+
       - id: pr
         run: |
           head=$(gh pr view "$PR" --json headRefName,state --jq 'select(.state=="OPEN") | .headRefName')
@@ -96,7 +101,7 @@ jobs:
             Bash(make:*),Bash(go:*),Bash(gofmt:*),Bash(golangci-lint:*),Bash(sqlc:*),
             Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(docker compose:*),Bash(docker:*),
             Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*),Bash(git show:*),
-            Bash(git merge --abort),Bash(grep:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*)"
+            Bash(git merge --abort),Bash(git rm:*),Bash(git mv:*),Bash(git checkout:*),Bash(git restore:*),Bash(grep:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*)"
 
       - name: Check the agent's result
         if: steps.merge.outputs.conflicts == 'true'

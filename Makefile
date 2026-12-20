@@ -3,7 +3,9 @@
 #   make dev       start the local stack (PostgreSQL 16, MinIO, Mailpit) and wait until it is healthy
 #   make dev-check check that the running stack is reachable from the host
 #   make dev-down  stop the local stack and the app profile (data volumes are kept; `docker compose down -v` wipes them)
-#   make gen       generate code from openapi/openapi.yaml (Go server types, Angular client)
+#   make migrate-up   apply all database migrations to DATABASE_URL from .env
+#   make migrate-down roll back all database migrations on DATABASE_URL from .env
+#   make gen       generate code: openapi/openapi.yaml (Go server types, Angular client), sqlc queries
 #   make lint      lint everything that exists: repo config, openapi contract, api/, web/
 #   make test      test everything that exists: repo checks, api/, web/
 #   make web-image build the web container image and smoke test it (needs Docker; CI runs it too)
@@ -23,7 +25,7 @@ SPECTRAL ?= npx --yes @stoplight/spectral-cli@6.17.1
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down gen lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web web-image
+.PHONY: help dev dev-check dev-down migrate-up migrate-down gen lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web web-image
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -51,6 +53,12 @@ dev-check: .env
 
 dev-down:
 	$(COMPOSE) --profile app down
+
+migrate-up: .env
+	@set -a; . ./.env; set +a; cd api && go run ./cmd/migrate up
+
+migrate-down: .env
+	@set -a; . ./.env; set +a; cd api && go run ./cmd/migrate down
 
 gen:
 ifneq ($(HAS_API),)
