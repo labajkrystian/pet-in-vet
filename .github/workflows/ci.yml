@@ -60,26 +60,31 @@ jobs:
         run: make gen-check
 
   api:
-    name: api (golangci-lint, go test)
+    name: api (lint, generated code, test)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: api
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
-      - name: go vet
-        working-directory: api
-        run: go vet ./...
+      - run: go vet ./...
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
           working-directory: api
-      - name: go test
-        working-directory: api
-        run: go test -race ./...
+      - name: generated code is up to date (sqlc)
+        run: |
+          go generate ./...
+          git diff --exit-code -- . && test -z "$(git status --porcelain -- .)"
+      # Includes the testcontainers integration tests: every migration is applied and rolled back
+      # on PostgreSQL 16 (Docker is available on ubuntu-latest runners).
+      - run: go test -race -count=1 ./...
 
   web:
     name: web (lint, test, build)

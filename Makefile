@@ -3,7 +3,9 @@
 #   make dev       start the local stack (PostgreSQL 16, MinIO, Mailpit) and wait until it is healthy
 #   make dev-check check that the running stack is reachable from the host
 #   make dev-down  stop the local stack and the app profile (data volumes are kept; `docker compose down -v` wipes them)
-#   make gen       generate code from openapi/openapi.yaml (Go server types, Angular client)
+#   make migrate-up   apply all database migrations to DATABASE_URL from .env
+#   make migrate-down roll back all database migrations on DATABASE_URL from .env
+#   make gen       generate code: openapi/openapi.yaml (Go server types, Angular client), sqlc queries
 #   make gen-check regenerate, compile the generated code and fail if it differs from what is committed (CI)
 #   make lint      lint everything that exists: repo config, openapi contract, api/, web/
 #   make test      test everything that exists: repo checks, api/, web/
@@ -23,7 +25,7 @@ SPECTRAL ?= npx --yes @stoplight/spectral-cli@6.17.1
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down gen gen-check lint test lint-repo test-repo lint-contract validate-contract lint-api test-api lint-web test-web
+.PHONY: help dev dev-check dev-down migrate-up migrate-down gen gen-check lint test lint-repo test-repo lint-contract validate-contract lint-api test-api lint-web test-web
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -56,6 +58,12 @@ dev-down:
 openapi/node_modules: openapi/package.json openapi/package-lock.json
 	cd openapi && npm ci --no-audit --no-fund
 
+migrate-up: .env
+	@set -a; . ./.env; set +a; cd api && go run ./cmd/migrate up
+
+migrate-down: .env
+	@set -a; . ./.env; set +a; cd api && go run ./cmd/migrate down
+
 # Go server types: api/internal/apigen (oapi-codegen, pinned as a Go tool in api/go.mod).
 # Angular client: web/src/app/api (openapi-generator typescript-angular, pinned in openapi/openapitools.json).
 # Generate with the Go version pinned in api/go.mod: oapi-codegen compresses the embedded spec with
@@ -64,8 +72,11 @@ GO_VERSION := $(shell awk '/^go /{print $$2; exit}' api/go.mod 2>/dev/null)
 GEN_GO := GOTOOLCHAIN=go$(GO_VERSION) go
 
 gen: openapi/node_modules
-	cd api && $(GEN_GO) generate ./internal/apigen
+	cd api && $(GEN_GO) generate ./...
 	cd openapi && npm run gen
+ifneq ($(HAS_WEB),)
+	cd web && npm run --if-present gen
+endif
 
 # Regenerate, check that the generated code compiles, then fail if it differs from the committed files.
 gen-check: gen
