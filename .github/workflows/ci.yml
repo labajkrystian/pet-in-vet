@@ -1,6 +1,7 @@
 # CI for every pull request and every push to main.
 # Fails on: repo checks, OpenAPI contract lint (Spectral), Go lint (go vet, golangci-lint) and tests,
-# web lint (ESLint), tests, build and mobile checks, the API Docker image build and the Android debug APK.
+# web lint (ESLint), tests, build and mobile checks, the API Docker image (build, size, non-root,
+# GET /healthz via `docker compose --profile app`) and the Android debug APK.
 # Jobs run the same checks as `make lint test` locally; the repo checks in scripts/dev/test/ci.test.mjs
 # keep this file honest (triggers and required checks).
 name: ci
@@ -87,7 +88,7 @@ jobs:
       - run: npm run test:mobile
 
   docker:
-    name: docker (build API and web images, smoke test web)
+    name: docker (API and web images, size, non-root, compose app profile, web smoke test)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -97,11 +98,14 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: api
-          file: deploy/api.Dockerfile
+          file: api/Dockerfile
           push: false
-          tags: petinvet-api:ci
+          load: true
+          tags: petinvet-api:local
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
+      - name: Image is under 40 MB and runs as non-root
+        run: node scripts/dev/check-image.mjs petinvet-api:local
       - name: Build web image (not pushed)
         uses: docker/build-push-action@v6
         with:
@@ -114,6 +118,16 @@ jobs:
           cache-to: type=gha,mode=max,scope=web
       - name: Smoke test web image (non-root, port 8080, deep links, API_BASE_URL, cache headers)
         run: bash web/scripts/container-smoke.sh petinvet-web:ci
+      - name: docker compose --profile app serves GET /healthz 200
+        run: |
+          docker compose --env-file .env.example --profile app up -d --no-build --wait postgres minio mailpit api
+          node scripts/dev/check-app.mjs
+      - name: API logs
+        if: always()
+        run: docker compose --env-file .env.example --profile app logs api
+      - name: Stop the stack
+        if: always()
+        run: docker compose --env-file .env.example --profile app down -v
 
   android:
     name: android (cap sync, assembleDebug)

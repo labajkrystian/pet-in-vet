@@ -37,14 +37,30 @@
     }
   },
   "models": {
-    "builder": "claude-opus-5-5",
-    "reviewer": "claude-opus-5-5",
-    "fixer": "claude-opus-5-5"
+    "_note": "Informational: the model is set by --model in the workflow agent steps and scripts/factory/local.sh",
+    "builder": "claude-sonnet-5-5",
+    "reviewer": "claude-sonnet-5-5",
+    "fixer": "claude-sonnet-5-5",
+    "impact": "claude-sonnet-5-5"
   },
   "branchPrefix": "agent/",
   "coAuthor": {
     "name": "Krystian",
     "email": "268139153+labajkrystian@users.noreply.github.com",
     "github": "labajkrystian"
+  },
+  "docs": {
+    "hubPageId": "43bfe0af-6ea7-813c-8c1b-e929757ed519",
+    "hubUrl": "https://app.notion.com/p/43bfe0af6ea7813c8c1be929757ed519",
+    "pages": {
+      "overview": "43bfe0af-6ea7-8197-ac1c-e5fdfcadbafa",
+      "system": "43bfe0af-6ea7-81a0-99e6-c8cbdf38bf64",
+      "agreement": "43bfe0af-6ea7-816a-a5d5-f6e8424b1a49"
+    },
+    "rulesDataSourceId": "43bfe0af-6ea7-8169-8b99-000b195eab0f",
+    "decisionsDataSourceId": "43bfe0af-6ea7-8199-8910-000b86fb3662",
+    "required": true,
+    "impactBaselineBefore": "2026-12-19T23:59:59Z",
+    "impactToleranceSeconds": 120
   }
 }

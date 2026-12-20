@@ -54,9 +54,13 @@ test('each job runs the checks the task requires', () => {
   assert.match(web, /npm run build/);
   assert.match(web, /npm run test:mobile/);
   assert.match(job('android'), /npm run android:build/);
-  assert.match(job('docker'), /file: deploy\/api\.Dockerfile/);
-  assert.match(job('docker'), /file: web\/Dockerfile/);
-  assert.match(job('docker'), /web\/scripts\/container-smoke\.sh/);
+  const docker = job('docker');
+  assert.match(docker, /file: api\/Dockerfile/);
+  assert.match(docker, /node scripts\/dev\/check-image\.mjs/);
+  assert.match(docker, /docker compose .*--profile app up/);
+  assert.match(docker, /node scripts\/dev\/check-app\.mjs/);
+  assert.match(docker, /file: web\/Dockerfile/);
+  assert.match(docker, /web\/scripts\/container-smoke\.sh/);
 });
 
 test('web image: multi-stage Node build, served by unprivileged nginx on 8080 as non-root', () => {
@@ -98,7 +102,7 @@ test('make lint includes the contract lint, and warnings fail it', () => {
 });
 
 test('API image is distroless', () => {
-  assert.match(read('deploy/api.Dockerfile'), /^FROM gcr\.io\/distroless\/static[^\s]*:nonroot$/m);
+  assert.match(read('api/Dockerfile'), /^FROM gcr\.io\/distroless\/static[^\s]*:nonroot$/m);
 });
 
 test('contract lint passes on openapi/openapi.yaml', () => {

@@ -4,6 +4,15 @@ This repo is built mostly by Claude agents driven by the Notion board
 "Pet Vet History: Tasks". One task = one branch `agent/<id>-<slug>` = one PR. The design doc is the source of truth:
 https://claude.ai/artifact/CrC8Rx4avr2btuAbZpryYZ
 
+## Docs are in Notion (source of truth)
+
+How the app works, the business rules (BR-xx) and the architecture decisions (ADR-xxx) live in Notion, not in this repo:
+https://app.notion.com/p/43bfe0af6ea7813c8c1be929757ed519. Factory agents get them in their prompt.
+
+- Accepted rules bind you. Proposed rules do not. Never invent business logic: propose it (`rulesProposed` in `result.json`).
+- If a task conflicts with an Accepted rule, stop and report it instead of guessing.
+- Every PR has a task on the Notion board and a task ID in its title.
+
 ## Layout
 
 - `api/` Go API and worker — see `api/CLAUDE.md`

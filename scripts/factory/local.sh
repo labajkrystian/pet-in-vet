@@ -31,7 +31,7 @@ build() {
   (
     cd "$wt"
     start=$(git rev-parse HEAD)
-    $F prompt "$task" builder | claude -p --model claude-opus-5-5 --max-turns 120 \
+    $F prompt "$task" builder | claude -p --model claude-sonnet-5-5 --max-turns 120 \
       --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite,Bash(make:*),Bash(go:*),Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(docker compose:*),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*)" \
       > ".factory/out/transcript.txt" 2>&1 || true
     status=$(node -e "try{console.log(require('./.factory/out/result.json').status)}catch{console.log('missing')}")

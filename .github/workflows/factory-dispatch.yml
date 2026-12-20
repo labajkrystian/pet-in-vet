@@ -41,8 +41,16 @@ jobs:
             echo "::error::Missing repository secrets:$missing. Add them under Settings > Secrets and variables > Actions."
             exit 1
           fi
+      # Docs gate + impact check: a changed business rule or decision is checked against every open task
+      # before any new builder starts (see FACTORY.md).
+      - id: scan
+        name: Scan for changed rules and decisions
+        run: node scripts/factory/factory.mjs impact-scan
+        continue-on-error: true   # unreachable docs are reported (and block builders) by the plan step below
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
       - id: plan
-        run: node scripts/factory/factory.mjs dispatch
+        run: node scripts/factory/factory.mjs dispatch ${{ steps.scan.outputs.changed != '' && steps.scan.outputs.changed != '0' && '--hold-new' || '' }}
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -60,6 +68,12 @@ jobs:
             gh workflow run factory-build.yml --ref "${{ github.event.repository.default_branch }}" -f task="$t"
             echo "Started factory-build for $t"
           done
+
+      - name: Start impact check
+        if: steps.scan.outputs.changed != '' && steps.scan.outputs.changed != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run factory-impact.yml --ref "${{ github.event.repository.default_branch }}"
 
       - name: Hand tasks back if builders could not start
         if: failure() && steps.plan.outputs.count != '0'
@@ -82,7 +96,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           for n in $(gh pr list -R "$REPO" --state open --json number,headRefName,labels \
-                       --jq '.[] | select(.headRefName | startswith("agent/")) | select([.labels[].name] | index("factory:needs-human") | not) | .number'); do
+                       --jq '.[] | select(.headRefName | startswith("agent/")) | select([.labels[].name] | index("factory:conflict-human") | not) | .number'); do
             m=null
             for i in $(seq 1 10); do   # GitHub computes mergeability in the background
               m=$(gh api "repos/$REPO/pulls/$n" --jq '.mergeable')

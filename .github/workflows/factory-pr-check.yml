@@ -1,0 +1,43 @@
+# Every pull request must have a task on the Notion board.
+# - Title "XX-NN: ..." naming a task that exists: fine.
+# - Title naming an unknown task: the check fails.
+# - No task id in the title: a task is registered on the board and the title is rewritten.
+name: factory-pr-check
+
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+concurrency:
+  group: factory-pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  task:
+    runs-on: ubuntu-latest
+    if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: List changed files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          delim="EOF_$RANDOM$RANDOM"
+          { echo "list<<$delim"; gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --jq '.[].filename'; echo "$delim"; } >> "$GITHUB_OUTPUT"
+      - name: Check the PR has a task
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_FILES: ${{ steps.files.outputs.list }}
+        run: node scripts/factory/factory.mjs adopt-pr

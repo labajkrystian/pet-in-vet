@@ -1,0 +1,146 @@
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" routerLink="/" aria-label="petInVet, strona główna">
+      <mat-icon aria-hidden="true">pets</mat-icon> petInVet
+    </a>
+    <nav aria-label="Sekcje strony" class="links">
+      <a href="/#funkcje" (click)="$event.preventDefault(); jump('funkcje')">Funkcje</a>
+      <a href="/#jak-to-dziala" (click)="$event.preventDefault(); jump('jak-to-dziala')">Jak to działa</a>
+      <a href="/#faq" (click)="$event.preventDefault(); jump('faq')">FAQ</a>
+    </nav>
+    <a mat-flat-button routerLink="/pets">Otwórz aplikację</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Cyfrowa książeczka zdrowia pupila</p>
+        <h1>Historia zdrowia Twojego zwierzaka w jednym miejscu</h1>
+        <p class="lead">
+          Szczepienia, wizyty u weterynarza, leki i dokumenty. Wszystko uporządkowane, zawsze pod ręką i z
+          przypomnieniami, które pilnują terminów za Ciebie.
+        </p>
+        <div class="cta">
+          <a mat-flat-button routerLink="/pets">Zacznij za darmo</a>
+          <a mat-stroked-button href="/#jak-to-dziala" (click)="$event.preventDefault(); jump('jak-to-dziala')">
+            Zobacz, jak to działa
+          </a>
+        </div>
+        <ul class="pains" aria-label="Problemy, które rozwiązujemy">
+          <li><mat-icon aria-hidden="true">close</mat-icon> Zgubiona książeczka szczepień</li>
+          <li><mat-icon aria-hidden="true">close</mat-icon> „Kiedy ostatnio odrobaczaliśmy?”</li>
+          <li><mat-icon aria-hidden="true">close</mat-icon> Wyniki badań w trzech różnych miejscach</li>
+        </ul>
+      </div>
+
+      <div class="phone" aria-hidden="true">
+        <div class="screen">
+          <div class="pet-head">
+            <span class="avatar"><mat-icon>pets</mat-icon></span>
+            <div><strong>Luna</strong><small>Labrador, 4 lata</small></div>
+          </div>
+          <div class="card ok"><mat-icon>vaccines</mat-icon><div><strong>Szczepienie na wściekliznę</strong><small>Ważne do 14.03.2027</small></div></div>
+          <div class="card warn"><mat-icon>bug_report</mat-icon><div><strong>Odrobaczanie</strong><small>Za 6 dni</small></div></div>
+          <div class="card"><mat-icon>event_note</mat-icon><div><strong>Kontrola u weterynarza</strong><small>Ostatnia: 02.11.2026</small></div></div>
+          <div class="card"><mat-icon>description</mat-icon><div><strong>Wyniki krwi</strong><small>PDF, 2 pliki</small></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap cutaway">
+    <img
+      src="landing/clinic-cutaway.webp"
+      alt="Przekrój nowoczesnej kliniki weterynaryjnej: gabinety, recepcja, poczekalnia, salon pielęgnacji i hotel dla zwierząt"
+      width="1600"
+      height="900"
+      loading="lazy"
+    />
+  </section>
+
+  <section class="band" id="funkcje">
+    <div class="wrap">
+      <h2>Wszystko, czego potrzebuje opieka nad pupilem</h2>
+      <div class="grid">
+        @for (f of features; track f.title) {
+          <article class="tile">
+            <mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>
+            <h3>{{ f.title }}</h3>
+            <p>{{ f.text }}</p>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap tabs-section">
+    <h2>Dla kogo jest petInVet</h2>
+    <div role="tablist" aria-label="Rodzaj użytkownika" class="tablist">
+      @for (a of audiences; track a.id) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + a.id"
+          [attr.aria-selected]="active() === a.id"
+          [attr.aria-controls]="'panel-' + a.id"
+          [class.on]="active() === a.id"
+          (click)="select(a.id)"
+        >
+          {{ a.tab }}
+        </button>
+      }
+    </div>
+    @let c = current();
+    <div class="panel" role="tabpanel" [id]="'panel-' + c.id" [attr.aria-labelledby]="'tab-' + c.id">
+      <div>
+        <h3>{{ c.title }}</h3>
+        <p>{{ c.text }}</p>
+        <ul>
+          @for (p of c.points; track p) {
+            <li><mat-icon aria-hidden="true">check_circle</mat-icon> {{ p }}</li>
+          }
+        </ul>
+      </div>
+      <div class="art"><img [src]="c.img" [alt]="c.alt" width="575" height="391" loading="lazy" /></div>
+    </div>
+  </section>
+
+  <section class="band dark" id="jak-to-dziala">
+    <div class="wrap">
+      <h2>Trzy kroki do porządku w zdrowiu pupila</h2>
+      <ol class="steps">
+        @for (s of steps; track s.n) {
+          <li>
+            <span class="num">{{ s.n }}</span>
+            <h3>{{ s.title }}</h3>
+            <p>{{ s.text }}</p>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap faq" id="faq">
+    <h2>Najczęstsze pytania</h2>
+    @for (f of faqs; track f.q) {
+      <details>
+        <summary>{{ f.q }}</summary>
+        <p>{{ f.a }}</p>
+      </details>
+    }
+  </section>
+
+  <section class="wrap final">
+    <h2>Zadbaj o historię zdrowia swojego pupila już dziś</h2>
+    <a mat-flat-button routerLink="/pets">Otwórz petInVet</a>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span class="logo"><mat-icon aria-hidden="true">pets</mat-icon> petInVet</span>
+    <small>© 2026 petInVet. Dane zdrowotne Twojego zwierzaka są tylko Twoje.</small>
+  </div>
+</footer>

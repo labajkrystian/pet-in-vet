@@ -12,6 +12,16 @@ A builder agent opened this pull request for task **{{ID}}: {{TITLE}}** (area {{
 Notion card: {{NOTION_URL}}
 Design doc: {{DESIGN_DOC}}
 
+## How the app works and what it must do (Notion docs)
+
+{{DOCS}}
+
+### Logic rules for every agent
+
+- The **Accepted** business rules (BR-xx) and architecture decisions (ADR-xxx) above are binding. Do not contradict them.
+- **Proposed** rules are suggestions that nobody has decided. Do not implement them as if they were final.
+- As reviewer, check the code against the Accepted rules that apply to this task. Code that breaks one is ❌ even when the acceptance criteria are met. Behaviour the PR adds that no rule covers should be mentioned in your summary so a human can add a rule.
+
 ## Area guide
 
 {{AREA_GUIDE}}
