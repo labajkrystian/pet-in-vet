@@ -18,7 +18,14 @@ type Config struct {
 	LogLevel        slog.Level
 	LogFormat       string // "json" or "text"
 	ShutdownTimeout time.Duration
+	// JWTSecret signs access tokens (HS256). At least MinJWTSecretLen characters.
+	JWTSecret string
+	// CookieSecure sets the Secure flag on the refresh cookie. Defaults to true.
+	CookieSecure bool
 }
+
+// MinJWTSecretLen is the shortest accepted JWT_SECRET.
+const MinJWTSecretLen = 32
 
 // Defaults for optional settings.
 const (
@@ -35,6 +42,7 @@ func Load(getenv func(string) string) (Config, error) {
 		LogLevel:        slog.LevelInfo,
 		LogFormat:       DefaultLogFormat,
 		ShutdownTimeout: DefaultShutdownTimeout,
+		CookieSecure:    true,
 	}
 	var errs []error
 
@@ -48,6 +56,23 @@ func Load(getenv func(string) string) (Config, error) {
 	} else if u, err := url.Parse(cfg.DatabaseURL); err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") {
 		// Never echo the value: it contains the database password.
 		errs = append(errs, errors.New("DATABASE_URL must be a postgres:// or postgresql:// URL"))
+	}
+
+	// Never echo the secret in errors.
+	cfg.JWTSecret = strings.TrimSpace(getenv("JWT_SECRET"))
+	if len(cfg.JWTSecret) < MinJWTSecretLen {
+		errs = append(errs, fmt.Errorf("JWT_SECRET is required and must be at least %d characters", MinJWTSecretLen))
+	}
+
+	if v := strings.ToLower(strings.TrimSpace(getenv("COOKIE_SECURE"))); v != "" {
+		switch v {
+		case "true", "1":
+			cfg.CookieSecure = true
+		case "false", "0":
+			cfg.CookieSecure = false
+		default:
+			errs = append(errs, errors.New("COOKIE_SECURE must be true or false"))
+		}
 	}
 
 	if v := strings.TrimSpace(getenv("LOG_LEVEL")); v != "" {

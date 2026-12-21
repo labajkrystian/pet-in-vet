@@ -1,0 +1,187 @@
+package auth
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"github.com/labajkrystian/pet-in-vet/api/internal/apigen"
+	"github.com/labajkrystian/pet-in-vet/api/internal/problem"
+)
+
+// Cookie and header names (BR-04, BR-39).
+const (
+	RefreshCookieName   = "refresh_token"
+	RefreshCookiePath   = "/api/v1/auth"
+	PlatformHeader      = "X-Client-Platform"
+	PlatformMobile      = "mobile"
+	RefreshTokenHeader  = "X-Refresh-Token"
+	maxRequestBodyBytes = 1 << 20
+)
+
+// Handler serves the /api/v1/auth endpoints described in openapi/openapi.yaml.
+type Handler struct {
+	svc          *Service
+	cookieSecure bool
+}
+
+// NewHandler returns the HTTP handler. cookieSecure sets the Secure flag on the refresh cookie.
+func NewHandler(svc *Service, cookieSecure bool) *Handler {
+	return &Handler{svc: svc, cookieSecure: cookieSecure}
+}
+
+// Routes mounts the auth endpoints under /api/v1/auth.
+func (h *Handler) Routes(r chi.Router) {
+	r.Route("/api/v1/auth", func(r chi.Router) {
+		r.Post("/register", h.register)
+		r.Post("/login", h.login)
+		r.Post("/refresh", h.refresh)
+		r.Post("/logout", h.logout)
+	})
+}
+
+// Request bodies use plain strings so every input problem is reported as a 422 by the service.
+type registerBody struct {
+	Email       string `json:"email"`
+	Password    string `json:"password"`
+	DisplayName string `json:"displayName"`
+}
+
+type loginBody struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
+	var body registerBody
+	if !decode(w, r, &body) {
+		return
+	}
+	sess, err := h.svc.Register(r.Context(), body.Email, body.Password, body.DisplayName)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeSession(w, r, http.StatusCreated, sess)
+}
+
+func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
+	var body loginBody
+	if !decode(w, r, &body) {
+		return
+	}
+	sess, err := h.svc.Login(r.Context(), body.Email, body.Password)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeSession(w, r, http.StatusOK, sess)
+}
+
+func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
+	sess, err := h.svc.Refresh(r.Context(), presentedRefreshToken(r))
+	if err != nil {
+		if errors.Is(err, ErrInvalidRefreshToken) {
+			h.clearCookie(w) // the cookie is useless now
+		}
+		h.fail(w, r, err)
+		return
+	}
+	h.writeSession(w, r, http.StatusOK, sess)
+}
+
+func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
+	err := h.svc.Logout(r.Context(), presentedRefreshToken(r))
+	h.clearCookie(w)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// presentedRefreshToken returns the refresh token from the cookie (web) or the header (mobile); the cookie wins.
+func presentedRefreshToken(r *http.Request) string {
+	if c, err := r.Cookie(RefreshCookieName); err == nil && c.Value != "" {
+		return c.Value
+	}
+	return strings.TrimSpace(r.Header.Get(RefreshTokenHeader))
+}
+
+func isMobile(r *http.Request) bool {
+	return strings.EqualFold(strings.TrimSpace(r.Header.Get(PlatformHeader)), PlatformMobile)
+}
+
+func (h *Handler) writeSession(w http.ResponseWriter, r *http.Request, status int, sess Session) {
+	out := apigen.AuthSession{
+		AccessToken: sess.AccessToken,
+		ExpiresIn:   int32(sess.ExpiresIn.Seconds()),
+		User: apigen.User{
+			Id:          sess.User.ID,
+			Email:       openapi_types.Email(sess.User.Email),
+			DisplayName: sess.User.DisplayName,
+		},
+	}
+	if isMobile(r) {
+		out.RefreshToken = &sess.RefreshToken
+	} else {
+		http.SetCookie(w, &http.Cookie{
+			Name:     RefreshCookieName,
+			Value:    sess.RefreshToken,
+			Path:     RefreshCookiePath,
+			MaxAge:   int(RefreshTokenTTL.Seconds()),
+			HttpOnly: true,
+			Secure:   h.cookieSecure,
+			SameSite: http.SameSiteStrictMode,
+		})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+func (h *Handler) clearCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     RefreshCookieName,
+		Path:     RefreshCookiePath,
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   h.cookieSecure,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
+
+func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	var verr *ValidationError
+	switch {
+	case errors.As(err, &verr):
+		fields := make([]problem.FieldError, len(verr.Fields))
+		for i, f := range verr.Fields {
+			fields[i] = problem.FieldError{Field: f.Field, Message: f.Message}
+		}
+		problem.Write(w, problem.Validation(fields...))
+	case errors.Is(err, ErrEmailTaken):
+		problem.Write(w, problem.New(http.StatusConflict, "An account with this email already exists."))
+	case errors.Is(err, ErrInvalidCredentials):
+		problem.Write(w, problem.New(http.StatusUnauthorized, "Email or password is incorrect."))
+	case errors.Is(err, ErrInvalidRefreshToken):
+		problem.Write(w, problem.New(http.StatusUnauthorized, "The refresh token is invalid, expired or already used."))
+	default:
+		problem.Internal(w, r, err)
+	}
+}
+
+// decode reads a JSON body of at most 1 MiB. It writes a 400 problem and returns false on failure.
+func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		problem.Write(w, problem.New(http.StatusBadRequest, "The request body is not valid JSON."))
+		return false
+	}
+	return true
+}
