@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+  "spaces": 2,
+  "generator-cli": {
+    "version": "7.28.0",
+    "generators": {
+      "web": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "#{cwd}/openapi.yaml",
+        "output": "#{cwd}/../web/src/app/api",
+        "additionalProperties": {
+          "ngVersion": "22.0.0",
+          "providedIn": "root",
+          "fileNaming": "kebab-case",
+          "stringEnums": true,
+          "supportsES6": true,
+          "useSingleRequestParameter": true
+        }
+      }
+    }
+  }
+}

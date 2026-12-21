@@ -6,6 +6,7 @@
 #   make migrate-up   apply all database migrations to DATABASE_URL from .env
 #   make migrate-down roll back all database migrations on DATABASE_URL from .env
 #   make gen       generate code: openapi/openapi.yaml (Go server types, Angular client), sqlc queries
+#   make gen-check regenerate, compile the generated code and fail if it differs from what is committed (CI)
 #   make lint      lint everything that exists: repo config, openapi contract, api/, web/
 #   make test      test everything that exists: repo checks, api/, web/
 #
@@ -24,7 +25,7 @@ SPECTRAL ?= npx --yes @stoplight/spectral-cli@6.17.1
 HAS_API := $(wildcard api/go.mod)
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: help dev dev-check dev-down migrate-up migrate-down gen lint test lint-repo test-repo lint-contract lint-api test-api lint-web test-web
+.PHONY: help dev dev-check dev-down migrate-up migrate-down gen gen-check lint test lint-repo test-repo lint-contract validate-contract lint-api test-api lint-web test-web
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -53,35 +54,61 @@ dev-check: .env
 dev-down:
 	$(COMPOSE) --profile app down
 
+# Contract tooling (openapi-generator, TypeScript, Angular typings) lives in openapi/. Needs Node.js and Java 11+.
+openapi/node_modules: openapi/package.json openapi/package-lock.json
+	cd openapi && npm ci --no-audit --no-fund
+
 migrate-up: .env
 	@set -a; . ./.env; set +a; cd api && go run ./cmd/migrate up
 
 migrate-down: .env
 	@set -a; . ./.env; set +a; cd api && go run ./cmd/migrate down
 
-gen:
-ifneq ($(HAS_API),)
-	cd api && go generate ./...
-endif
+# Go server types: api/internal/apigen (oapi-codegen, pinned as a Go tool in api/go.mod).
+# Angular client: web/src/app/api (openapi-generator typescript-angular, pinned in openapi/openapitools.json).
+# Generate with the Go version pinned in api/go.mod: oapi-codegen compresses the embedded spec with
+# compress/flate, whose bytes differ between Go releases, so another Go version would fail gen-check.
+GO_VERSION := $(shell awk '/^go /{print $$2; exit}' api/go.mod 2>/dev/null)
+GEN_GO := GOTOOLCHAIN=go$(GO_VERSION) go
+
+gen: openapi/node_modules
+	cd api && $(GEN_GO) generate ./...
+	cd openapi && npm run gen
 ifneq ($(HAS_WEB),)
 	cd web && npm run --if-present gen
 endif
-	@true
 
-lint: lint-repo lint-contract lint-api lint-web
+# Regenerate, check that the generated code compiles, then fail if it differs from the committed files.
+gen-check: gen
+	cd api && $(GEN_GO) build ./...
+	cd openapi && npm run typecheck
+	@if [ -n "$$(git status --porcelain -- api web)" ]; then \
+	   git status --short -- api web; \
+	   echo "error: generated code is out of date with openapi/openapi.yaml. Run 'make gen' and commit the result."; \
+	   exit 1; \
+	 fi
+	@echo "ok    generated code is up to date and compiles"
+
+lint: lint-repo lint-contract validate-contract lint-api lint-web
 test: test-repo test-api test-web
 
 # Repo-level checks: the compose file must parse.
 lint-repo:
 	$(COMPOSE) --env-file .env.example config --quiet
 
+# Contract lint: openapi.yaml passes Spectral (warnings fail). Needs Node.js only.
+lint-contract:
+	$(SPECTRAL) lint $(OPENAPI) --ruleset .spectral.yaml --fail-severity=warn
+
+# Contract validation: openapi-generator accepts openapi.yaml and the generated Angular client type-checks.
+# Needs Node.js and Java 11+ (openapi-generator runs on the JVM), so it is separate from lint-contract.
+validate-contract: openapi/node_modules
+	cd openapi && npm run validate -- $(abspath $(OPENAPI))
+	cd openapi && npm run typecheck
+
 # Repo-level tests: layout, local stack definition, .env.example and Makefile targets (needs Docker).
 test-repo:
 	node --test scripts/dev/test/*.test.mjs
-
-# Contract lint: openapi/openapi.yaml against .spectral.yaml. Warnings fail the build.
-lint-contract:
-	$(SPECTRAL) lint $(OPENAPI) --ruleset .spectral.yaml --fail-severity=warn
 
 lint-api:
 ifneq ($(HAS_API),)
