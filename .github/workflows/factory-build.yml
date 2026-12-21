@@ -36,6 +36,10 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-go@v5
         with: { go-version-file: api/go.mod, cache: false }   # same Go as CI: generated code differs between Go releases
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }   # contract lint (openapi-generator) needs Java
+      - name: Install web dependencies (make lint and make test need them)
+        run: if [ -f web/package-lock.json ]; then npm ci --prefix web; fi
 
       - id: info
         run: node scripts/factory/factory.mjs info "$TASK"
