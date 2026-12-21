@@ -129,7 +129,7 @@ func (h *Handler) writeSession(w http.ResponseWriter, r *http.Request, status in
 	if isMobile(r) {
 		out.RefreshToken = &sess.RefreshToken
 	} else {
-		http.SetCookie(w, &http.Cookie{
+		http.SetCookie(w, &http.Cookie{ //nolint:gosec // Secure is configurable (BR-46); HttpOnly and SameSite=Strict are set
 			Name:     RefreshCookieName,
 			Value:    sess.RefreshToken,
 			Path:     RefreshCookiePath,
@@ -142,11 +142,11 @@ func (h *Handler) writeSession(w http.ResponseWriter, r *http.Request, status in
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(out)
+	_ = json.NewEncoder(w).Encode(out) //nolint:gosec // the access token is the intended response body
 }
 
 func (h *Handler) clearCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // Secure is configurable (BR-46); HttpOnly and SameSite=Strict are set
 		Name:     RefreshCookieName,
 		Path:     RefreshCookiePath,
 		MaxAge:   -1,

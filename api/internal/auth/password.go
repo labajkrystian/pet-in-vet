@@ -58,9 +58,9 @@ func VerifyPassword(password, hash string) (bool, error) {
 		return false, errInvalidHash
 	}
 	want, err := base64.RawStdEncoding.DecodeString(parts[5])
-	if err != nil || len(want) == 0 {
+	if err != nil || len(want) == 0 || len(want) > 1024 {
 		return false, errInvalidHash
 	}
-	got := argon2.IDKey([]byte(password), salt, iter, mem, threads, uint32(len(want)))
+	got := argon2.IDKey([]byte(password), salt, iter, mem, threads, uint32(len(want))) //nolint:gosec // length bounded above
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }

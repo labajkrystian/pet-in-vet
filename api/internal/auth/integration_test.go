@@ -228,7 +228,9 @@ func TestReuseDetectionRevokesFamilyOnly(t *testing.T) {
 	other := e.do(t, "/api/v1/auth/login", body, mobile, "")
 	o1 := other.body["refreshToken"].(string)
 
-	hdr := func(tok string) map[string]string { return map[string]string{"X-Client-Platform": "mobile", "X-Refresh-Token": tok} }
+	hdr := func(tok string) map[string]string {
+		return map[string]string{"X-Client-Platform": "mobile", "X-Refresh-Token": tok}
+	}
 	rot := e.do(t, "/api/v1/auth/refresh", nil, hdr(t1), "")
 	require.Equal(t, http.StatusOK, rot.status)
 	t2 := rot.body["refreshToken"].(string)
