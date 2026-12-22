@@ -15,8 +15,14 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/problem"
 )
 
-// NewRouter returns the root handler. Feature routes are mounted on it by later tasks.
-func NewRouter(logger *slog.Logger) chi.Router {
+// Option mounts feature routes on the router.
+type Option func(chi.Router)
+
+// WithRoutes mounts routes (for example a handler's Routes method).
+func WithRoutes(mount func(chi.Router)) Option { return Option(mount) }
+
+// NewRouter returns the root handler. Feature routes are mounted through options.
+func NewRouter(logger *slog.Logger, opts ...Option) chi.Router {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(requestLogger(logger))
@@ -26,6 +32,9 @@ func NewRouter(logger *slog.Logger) chi.Router {
 	r.MethodNotAllowed(problem.MethodNotAllowed)
 
 	r.Get("/healthz", healthz)
+	for _, opt := range opts {
+		opt(r)
+	}
 	return r
 }
 

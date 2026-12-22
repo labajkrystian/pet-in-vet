@@ -14,9 +14,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/labajkrystian/pet-in-vet/api/internal/auth"
 	"github.com/labajkrystian/pet-in-vet/api/internal/config"
 	"github.com/labajkrystian/pet-in-vet/api/internal/db"
 	"github.com/labajkrystian/pet-in-vet/api/internal/httpserver"
+	"github.com/labajkrystian/pet-in-vet/api/internal/repository"
 )
 
 func main() {
@@ -47,9 +49,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	defer pool.Close()
 
+	authSvc, err := auth.NewService(repository.New(pool), auth.NewTokens(cfg.JWTSecret))
+	if err != nil {
+		return err
+	}
+	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure)
+
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpserver.NewRouter(logger),
+		Handler:           httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

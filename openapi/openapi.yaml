@@ -9,7 +9,7 @@ info:
     Conventions every endpoint follows:
     - Auth: send the short-lived access token as `Authorization: Bearer <jwt>`. Every operation needs it unless it
       overrides `security` with `[]`. The web app keeps the refresh token in the HttpOnly `refresh_token` cookie;
-      mobile apps send it in the request body of the refresh call.
+      mobile apps (`X-Client-Platform: mobile`) get it in the response body and send it in the `X-Refresh-Token` header.
     - Errors: every 4xx/5xx response is an RFC 9457 problem details document (`application/problem+json`, schema
       `Problem`). Reuse the responses in `components/responses`.
     - Pagination: list endpoints are cursor based. They take the `Cursor` and `Limit` query parameters and return
@@ -27,7 +27,113 @@ security:
 tags:
   - name: system
     description: Operational endpoints such as health checks.
+  - name: auth
+    description: Register, log in, refresh and log out.
 paths:
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      summary: Create an account and sign in
+      description: |
+        Emails are trimmed and lower-cased. Passwords are 10-128 characters, the display name at most 100.
+        Registering signs the user in. Web clients get the refresh token in the `refresh_token` cookie; send
+        `X-Client-Platform: mobile` to get it in the response body instead.
+      tags: [auth]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ClientPlatform'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Account created and signed in. Web gets the `refresh_token` cookie, mobile gets `refreshToken` in the body.
+          headers:
+            Set-Cookie:
+              description: Web only. `refresh_token`, HttpOnly, Secure, SameSite=Strict, Path=/api/v1/auth.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Log in with email and password
+      description: Wrong password and unknown email return the same 401.
+      tags: [auth]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ClientPlatform'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Signed in. Web gets the `refresh_token` cookie, mobile gets `refreshToken` in the body.
+          headers:
+            Set-Cookie:
+              description: Web only. `refresh_token`, HttpOnly, Secure, SameSite=Strict, Path=/api/v1/auth.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/auth/refresh:
+    post:
+      operationId: refresh
+      summary: Exchange a refresh token for a new access token
+      description: |
+        The refresh token comes from the `refresh_token` cookie (web) or the `X-Refresh-Token` header (mobile);
+        the cookie wins when both are present. The token is rotated: the old one stops working. Presenting a token
+        that was already rotated or revoked returns 401 and revokes every refresh token of that session.
+      tags: [auth]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ClientPlatform'
+        - $ref: '#/components/parameters/RefreshTokenHeader'
+      responses:
+        '200':
+          description: New access token and a rotated refresh token (cookie for web, `refreshToken` in the body for mobile).
+          headers:
+            Set-Cookie:
+              description: Web only. The rotated `refresh_token` cookie.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Log out
+      description: |
+        Revokes the session of the presented refresh token (cookie or `X-Refresh-Token` header) and clears the cookie.
+        Always returns 204, also when the token is missing or unknown.
+      tags: [auth]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RefreshTokenHeader'
+      responses:
+        '204':
+          description: Logged out.
+          headers:
+            Set-Cookie:
+              description: Clears the `refresh_token` cookie.
+              schema: { type: string }
+        '500': { $ref: '#/components/responses/InternalError' }
   /healthz:
     get:
       operationId: getHealthz
@@ -54,6 +160,21 @@ components:
       in: cookie
       name: refresh_token
   parameters:
+    ClientPlatform:
+      name: X-Client-Platform
+      in: header
+      description: Send `mobile` to receive the refresh token in the JSON body instead of the cookie.
+      required: false
+      schema:
+        type: string
+        enum: [web, mobile]
+    RefreshTokenHeader:
+      name: X-Refresh-Token
+      in: header
+      description: Refresh token of a mobile client. Ignored when the `refresh_token` cookie is present.
+      required: false
+      schema:
+        type: string
     Cursor:
       name: cursor
       in: query
@@ -73,6 +194,41 @@ components:
         maximum: 100
         default: 20
   schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 10, maxLength: 128, format: password }
+        displayName: { type: string, maxLength: 100 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, maxLength: 128, format: password }
+    User:
+      type: object
+      required: [id, email, displayName]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        displayName: { type: string }
+    AuthSession:
+      type: object
+      required: [accessToken, expiresIn, user]
+      properties:
+        accessToken:
+          description: JWT access token, valid for 15 minutes.
+          type: string
+        expiresIn:
+          description: Lifetime of the access token in seconds.
+          type: integer
+          format: int32
+        refreshToken:
+          description: Refresh token. Only present for mobile clients (`X-Client-Platform` mobile); web gets a cookie.
+          type: string
+        user: { $ref: '#/components/schemas/User' }
     Health:
       type: object
       required: [status]
