@@ -63,6 +63,8 @@ func (l *Limiter) sweep(now time.Time) {
 }
 
 // Lockout locks a key after threshold failures and unlocks it after duration.
+// Failure counts that never reach the threshold expire duration after the last
+// failure, and stale entries are swept so the map cannot grow without bound.
 type Lockout struct {
 	threshold int
 	duration  time.Duration
@@ -70,10 +72,12 @@ type Lockout struct {
 
 	mu      sync.Mutex
 	entries map[string]*lockState
+	sweepAt time.Time
 }
 
 type lockState struct {
 	failures int
+	last     time.Time // time of the last failure
 	until    time.Time
 }
 
@@ -85,15 +89,36 @@ func NewLockout(threshold int, duration time.Duration, now func() time.Time) *Lo
 	return &Lockout{threshold: threshold, duration: duration, now: now, entries: map[string]*lockState{}}
 }
 
+// expired reports whether the entry no longer matters at now.
+func (l *Lockout) expired(s *lockState, now time.Time) bool {
+	if !s.until.IsZero() {
+		return !now.Before(s.until)
+	}
+	return !now.Before(s.last.Add(l.duration))
+}
+
+func (l *Lockout) sweep(now time.Time) {
+	if now.Before(l.sweepAt) {
+		return
+	}
+	l.sweepAt = now.Add(l.duration)
+	for k, s := range l.entries {
+		if l.expired(s, now) {
+			delete(l.entries, k)
+		}
+	}
+}
+
 // Locked reports whether key is locked and for how much longer.
 func (l *Lockout) Locked(key string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	now := l.now()
+	l.sweep(now)
 	s := l.entries[key]
 	if s == nil || s.until.IsZero() {
 		return false, 0
 	}
-	now := l.now()
 	if now.Before(s.until) {
 		return true, s.until.Sub(now)
 	}
@@ -106,12 +131,14 @@ func (l *Lockout) Fail(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
+	l.sweep(now)
 	s := l.entries[key]
-	if s == nil || (!s.until.IsZero() && !now.Before(s.until)) {
+	if s == nil || l.expired(s, now) {
 		s = &lockState{}
 		l.entries[key] = s
 	}
 	s.failures++
+	s.last = now
 	if s.failures >= l.threshold {
 		s.until = now.Add(l.duration)
 	}
