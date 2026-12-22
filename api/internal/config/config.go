@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/mail"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -22,6 +24,14 @@ type Config struct {
 	JWTSecret string
 	// CookieSecure sets the Secure flag on the refresh cookie. Defaults to true.
 	CookieSecure bool
+	// SMTP settings for transactional email. Defaults match the local Mailpit.
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUsername string
+	SMTPPassword string
+	MailFrom     string
+	// AppBaseURL is the web app origin used in email links (no trailing slash).
+	AppBaseURL string
 }
 
 // MinJWTSecretLen is the shortest accepted JWT_SECRET.
@@ -43,6 +53,10 @@ func Load(getenv func(string) string) (Config, error) {
 		LogFormat:       DefaultLogFormat,
 		ShutdownTimeout: DefaultShutdownTimeout,
 		CookieSecure:    true,
+		SMTPHost:        "localhost",
+		SMTPPort:        1025,
+		MailFrom:        "petInVet <no-reply@petinvet.local>",
+		AppBaseURL:      "http://localhost:4200",
 	}
 	var errs []error
 
@@ -73,6 +87,32 @@ func Load(getenv func(string) string) (Config, error) {
 		default:
 			errs = append(errs, errors.New("COOKIE_SECURE must be true or false"))
 		}
+	}
+
+	if v := strings.TrimSpace(getenv("SMTP_HOST")); v != "" {
+		cfg.SMTPHost = v
+	}
+	if v := strings.TrimSpace(getenv("SMTP_PORT")); v != "" {
+		p, err := strconv.Atoi(v)
+		if err != nil || p < 1 || p > 65535 {
+			errs = append(errs, errors.New("SMTP_PORT must be a port number"))
+		} else {
+			cfg.SMTPPort = p
+		}
+	}
+	cfg.SMTPUsername = strings.TrimSpace(getenv("SMTP_USERNAME"))
+	cfg.SMTPPassword = getenv("SMTP_PASSWORD") // never echoed in errors
+	if v := strings.TrimSpace(getenv("MAIL_FROM")); v != "" {
+		cfg.MailFrom = v
+	}
+	if _, err := mail.ParseAddress(cfg.MailFrom); err != nil {
+		errs = append(errs, errors.New(`MAIL_FROM must be an email address like "Name <a@example.com>"`))
+	}
+	if v := strings.TrimRight(strings.TrimSpace(getenv("APP_BASE_URL")), "/"); v != "" {
+		cfg.AppBaseURL = v
+	}
+	if u, err := url.Parse(cfg.AppBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		errs = append(errs, errors.New("APP_BASE_URL must be an http:// or https:// URL"))
 	}
 
 	if v := strings.TrimSpace(getenv("LOG_LEVEL")); v != "" {

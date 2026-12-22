@@ -41,7 +41,72 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Post("/login", h.login)
 		r.Post("/refresh", h.refresh)
 		r.Post("/logout", h.logout)
+		r.Post("/verify-email", h.verifyEmail)
+		r.Post("/resend-verification", h.resendVerification)
+		r.Post("/forgot-password", h.forgotPassword)
+		r.Post("/reset-password", h.resetPassword)
 	})
+}
+
+type tokenBody struct {
+	Token string `json:"token"`
+}
+
+type emailBody struct {
+	Email string `json:"email"`
+}
+
+type resetBody struct {
+	Token    string `json:"token"`
+	Password string `json:"password"`
+}
+
+func (h *Handler) verifyEmail(w http.ResponseWriter, r *http.Request) {
+	var body tokenBody
+	if !decode(w, r, &body) {
+		return
+	}
+	if err := h.svc.VerifyEmail(r.Context(), body.Token); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) resendVerification(w http.ResponseWriter, r *http.Request) {
+	var body emailBody
+	if !decode(w, r, &body) {
+		return
+	}
+	if err := h.svc.SendVerification(r.Context(), body.Email); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
+}
+
+func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
+	var body emailBody
+	if !decode(w, r, &body) {
+		return
+	}
+	if err := h.svc.ForgotPassword(r.Context(), body.Email); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
+}
+
+func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
+	var body resetBody
+	if !decode(w, r, &body) {
+		return
+	}
+	if err := h.svc.ResetPassword(r.Context(), body.Token, body.Password); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // Request bodies use plain strings so every input problem is reported as a 422 by the service.
@@ -171,6 +236,8 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 		problem.Write(w, problem.New(http.StatusUnauthorized, "Email or password is incorrect."))
 	case errors.Is(err, ErrInvalidRefreshToken):
 		problem.Write(w, problem.New(http.StatusUnauthorized, "The refresh token is invalid, expired or already used."))
+	case errors.Is(err, ErrInvalidToken):
+		problem.Write(w, problem.New(http.StatusBadRequest, "The link is invalid, expired or already used."))
 	default:
 		problem.Internal(w, r, err)
 	}

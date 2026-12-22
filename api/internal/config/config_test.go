@@ -31,7 +31,34 @@ func TestLoadDefaults(t *testing.T) {
 		ShutdownTimeout: 15 * time.Second,
 		JWTSecret:       validSecret,
 		CookieSecure:    true,
+		SMTPHost:        "localhost",
+		SMTPPort:        1025,
+		MailFrom:        "petInVet <no-reply@petinvet.local>",
+		AppBaseURL:      "http://localhost:4200",
 	}, cfg)
+}
+
+func TestLoadMailSettings(t *testing.T) {
+	env := map[string]string{
+		"DATABASE_URL": validDB, "JWT_SECRET": validSecret,
+		"SMTP_HOST": "smtp.example.com", "SMTP_PORT": "587", "SMTP_USERNAME": "u", "SMTP_PASSWORD": "p",
+		"MAIL_FROM": "a@example.com", "APP_BASE_URL": "https://app.example.com/",
+	}
+	cfg, err := config.Load(func(k string) string { return env[k] })
+	require.NoError(t, err)
+	assert.Equal(t, "smtp.example.com", cfg.SMTPHost)
+	assert.Equal(t, 587, cfg.SMTPPort)
+	assert.Equal(t, "u", cfg.SMTPUsername)
+	assert.Equal(t, "p", cfg.SMTPPassword)
+	assert.Equal(t, "a@example.com", cfg.MailFrom)
+	assert.Equal(t, "https://app.example.com", cfg.AppBaseURL)
+
+	for k, v := range map[string]string{"SMTP_PORT": "abc", "MAIL_FROM": "nonsense", "APP_BASE_URL": "ftp://x"} {
+		bad := map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret, k: v}
+		_, err := config.Load(func(k string) string { return bad[k] })
+		require.Error(t, err, k)
+		assert.Contains(t, err.Error(), k)
+	}
 }
 
 func TestLoadOverrides(t *testing.T) {
