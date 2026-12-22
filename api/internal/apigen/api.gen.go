@@ -8,11 +8,13 @@ import (
 	"compress/flate"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
@@ -29,6 +31,48 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case Ok:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PetRole.
+const (
+	Editor PetRole = "editor"
+	Owner  PetRole = "owner"
+	Viewer PetRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the PetRole enum.
+func (e PetRole) Valid() bool {
+	switch e {
+	case Editor:
+		return true
+	case Owner:
+		return true
+	case Viewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PetSex.
+const (
+	Female  PetSex = "female"
+	Male    PetSex = "male"
+	Unknown PetSex = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the PetSex enum.
+func (e PetSex) Valid() bool {
+	switch e {
+	case Female:
+		return true
+	case Male:
+		return true
+	case Unknown:
 		return true
 	default:
 		return false
@@ -152,6 +196,67 @@ type PageInfo struct {
 	NextCursor *string `json:"nextCursor,omitempty"`
 }
 
+// Pet defines model for Pet.
+type Pet struct {
+	Allergies         string              `json:"allergies"`
+	ArchivedAt        *time.Time          `json:"archivedAt,omitempty"`
+	BirthOn           *openapi_types.Date `json:"birthOn,omitempty"`
+	Breed             string              `json:"breed"`
+	ChronicConditions string              `json:"chronicConditions"`
+	CreatedAt         time.Time           `json:"createdAt"`
+	CreatedBy         openapi_types.UUID  `json:"createdBy"`
+	Id                openapi_types.UUID  `json:"id"`
+	Microchip         string              `json:"microchip"`
+	Name              string              `json:"name"`
+
+	// Role The caller's role on the pet.
+	Role      PetRole            `json:"role"`
+	Sex       PetSex             `json:"sex"`
+	Species   string             `json:"species"`
+	UpdatedAt time.Time          `json:"updatedAt"`
+	UpdatedBy openapi_types.UUID `json:"updatedBy"`
+}
+
+// PetCreate defines model for PetCreate.
+type PetCreate struct {
+	Allergies         *string             `json:"allergies,omitempty"`
+	BirthOn           *openapi_types.Date `json:"birthOn,omitempty"`
+	Breed             *string             `json:"breed,omitempty"`
+	ChronicConditions *string             `json:"chronicConditions,omitempty"`
+	Microchip         *string             `json:"microchip,omitempty"`
+	Name              string              `json:"name"`
+	Sex               *PetSex             `json:"sex,omitempty"`
+	Species           string              `json:"species"`
+}
+
+// PetList defines model for PetList.
+type PetList struct {
+	Items []Pet `json:"items"`
+
+	// Page Cursor pagination state, returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// PetRole The caller's role on the pet.
+type PetRole string
+
+// PetSex defines model for PetSex.
+type PetSex string
+
+// PetUpdate defines model for PetUpdate.
+type PetUpdate struct {
+	Allergies *string `json:"allergies,omitempty"`
+
+	// BirthOn Birth date. Send null to clear it.
+	BirthOn           *openapi_types.Date `json:"birthOn"`
+	Breed             *string             `json:"breed,omitempty"`
+	ChronicConditions *string             `json:"chronicConditions,omitempty"`
+	Microchip         *string             `json:"microchip,omitempty"`
+	Name              *string             `json:"name,omitempty"`
+	Sex               *PetSex             `json:"sex,omitempty"`
+	Species           *string             `json:"species,omitempty"`
+}
+
 // Problem RFC 9457 problem details, returned by every error response.
 type Problem struct {
 	// Detail Human-readable explanation of this occurrence. Never contains internal errors.
@@ -195,6 +300,9 @@ type Cursor = string
 
 // Limit defines model for Limit.
 type Limit = int32
+
+// PetId defines model for PetId.
+type PetId = openapi_types.UUID
 
 // RefreshTokenHeader defines model for RefreshTokenHeader.
 type RefreshTokenHeader = string
@@ -259,11 +367,29 @@ type RegisterParams struct {
 // RegisterParamsXClientPlatform defines parameters for Register.
 type RegisterParamsXClientPlatform string
 
+// ListPetsParams defines parameters for ListPets.
+type ListPetsParams struct {
+	// Cursor Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// IncludeArchived Also return archived pets.
+	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
+}
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest
+
+// CreatePetJSONRequestBody defines body for CreatePet for application/json ContentType.
+type CreatePetJSONRequestBody = PetCreate
+
+// UpdatePetJSONRequestBody defines body for UpdatePet for application/json ContentType.
+type UpdatePetJSONRequestBody = PetUpdate
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -279,6 +405,21 @@ type ServerInterface interface {
 	// Register Create an account and sign in
 	// (POST /api/v1/auth/register)
 	Register(w http.ResponseWriter, r *http.Request, params RegisterParams)
+	// ListPets List the caller's pets
+	// (GET /api/v1/pets)
+	ListPets(w http.ResponseWriter, r *http.Request, params ListPetsParams)
+	// CreatePet Create a pet
+	// (POST /api/v1/pets)
+	CreatePet(w http.ResponseWriter, r *http.Request)
+	// ArchivePet Archive a pet
+	// (DELETE /api/v1/pets/{petId})
+	ArchivePet(w http.ResponseWriter, r *http.Request, petId PetId)
+	// GetPet Get a pet
+	// (GET /api/v1/pets/{petId})
+	GetPet(w http.ResponseWriter, r *http.Request, petId PetId)
+	// UpdatePet Update a pet
+	// (PATCH /api/v1/pets/{petId})
+	UpdatePet(w http.ResponseWriter, r *http.Request, petId PetId)
 	// GetHealthz Liveness check
 	// (GET /healthz)
 	GetHealthz(w http.ResponseWriter, r *http.Request)
@@ -308,6 +449,36 @@ func (_ Unimplemented) Refresh(w http.ResponseWriter, r *http.Request, params Re
 // Register Create an account and sign in
 // (POST /api/v1/auth/register)
 func (_ Unimplemented) Register(w http.ResponseWriter, r *http.Request, params RegisterParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPets List the caller's pets
+// (GET /api/v1/pets)
+func (_ Unimplemented) ListPets(w http.ResponseWriter, r *http.Request, params ListPetsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreatePet Create a pet
+// (POST /api/v1/pets)
+func (_ Unimplemented) CreatePet(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ArchivePet Archive a pet
+// (DELETE /api/v1/pets/{petId})
+func (_ Unimplemented) ArchivePet(w http.ResponseWriter, r *http.Request, petId PetId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPet Get a pet
+// (GET /api/v1/pets/{petId})
+func (_ Unimplemented) GetPet(w http.ResponseWriter, r *http.Request, petId PetId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdatePet Update a pet
+// (PATCH /api/v1/pets/{petId})
+func (_ Unimplemented) UpdatePet(w http.ResponseWriter, r *http.Request, petId PetId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -509,6 +680,157 @@ func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// ListPets operation middleware
+func (siw *ServerInterfaceWrapper) ListPets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPetsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "includeArchived" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeArchived", r.URL.Query(), &params.IncludeArchived, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includeArchived"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includeArchived", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePet operation middleware
+func (siw *ServerInterfaceWrapper) CreatePet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePet(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ArchivePet operation middleware
+func (siw *ServerInterfaceWrapper) ArchivePet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchivePet(w, r, petId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPet operation middleware
+func (siw *ServerInterfaceWrapper) GetPet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPet(w, r, petId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePet operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePet(w, r, petId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealthz operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthz(w http.ResponseWriter, r *http.Request) {
 
@@ -648,6 +970,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/v1/auth/logout", wrapper.Logout)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/pets", wrapper.ListPets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/pets", wrapper.CreatePet)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/pets/{petId}", wrapper.ArchivePet)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/pets/{petId}", wrapper.GetPet)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/api/v1/pets/{petId}", wrapper.UpdatePet)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
@@ -1010,6 +1347,431 @@ func (response Register500ApplicationProblemPlusJSONResponse) VisitRegisterRespo
 	return err
 }
 
+type ListPetsRequestObject struct {
+	Params ListPetsParams
+}
+
+type ListPetsResponseObject interface {
+	VisitListPetsResponse(w http.ResponseWriter) error
+}
+
+type ListPets200JSONResponse PetList
+
+func (response ListPets200JSONResponse) VisitListPetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPets400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListPets400ApplicationProblemPlusJSONResponse) VisitListPetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPets401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListPets401ApplicationProblemPlusJSONResponse) VisitListPetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPets500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListPets500ApplicationProblemPlusJSONResponse) VisitListPetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePetRequestObject struct {
+	Body *CreatePetJSONRequestBody
+}
+
+type CreatePetResponseObject interface {
+	VisitCreatePetResponse(w http.ResponseWriter) error
+}
+
+type CreatePet201JSONResponse Pet
+
+func (response CreatePet201JSONResponse) VisitCreatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePet400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePet400ApplicationProblemPlusJSONResponse) VisitCreatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePet401ApplicationProblemPlusJSONResponse) VisitCreatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePet422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePet422ApplicationProblemPlusJSONResponse) VisitCreatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePet500ApplicationProblemPlusJSONResponse) VisitCreatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchivePetRequestObject struct {
+	PetId PetId `json:"petId"`
+}
+
+type ArchivePetResponseObject interface {
+	VisitArchivePetResponse(w http.ResponseWriter) error
+}
+
+type ArchivePet204Response struct {
+}
+
+func (response ArchivePet204Response) VisitArchivePetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ArchivePet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePet401ApplicationProblemPlusJSONResponse) VisitArchivePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchivePet403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePet403ApplicationProblemPlusJSONResponse) VisitArchivePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchivePet404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePet404ApplicationProblemPlusJSONResponse) VisitArchivePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchivePet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePet500ApplicationProblemPlusJSONResponse) VisitArchivePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPetRequestObject struct {
+	PetId PetId `json:"petId"`
+}
+
+type GetPetResponseObject interface {
+	VisitGetPetResponse(w http.ResponseWriter) error
+}
+
+type GetPet200JSONResponse Pet
+
+func (response GetPet200JSONResponse) VisitGetPetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetPet401ApplicationProblemPlusJSONResponse) VisitGetPetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPet404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetPet404ApplicationProblemPlusJSONResponse) VisitGetPetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response GetPet500ApplicationProblemPlusJSONResponse) VisitGetPetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePetRequestObject struct {
+	PetId PetId `json:"petId"`
+	Body  *UpdatePetJSONRequestBody
+}
+
+type UpdatePetResponseObject interface {
+	VisitUpdatePetResponse(w http.ResponseWriter) error
+}
+
+type UpdatePet200JSONResponse Pet
+
+func (response UpdatePet200JSONResponse) VisitUpdatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePet400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePet400ApplicationProblemPlusJSONResponse) VisitUpdatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePet401ApplicationProblemPlusJSONResponse) VisitUpdatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePet403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePet403ApplicationProblemPlusJSONResponse) VisitUpdatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePet404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePet404ApplicationProblemPlusJSONResponse) VisitUpdatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePet422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePet422ApplicationProblemPlusJSONResponse) VisitUpdatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePet500ApplicationProblemPlusJSONResponse) VisitUpdatePetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHealthzRequestObject struct {
 }
 
@@ -1045,6 +1807,21 @@ type StrictServerInterface interface {
 	// Register Create an account and sign in
 	// (POST /api/v1/auth/register)
 	Register(ctx context.Context, request RegisterRequestObject) (RegisterResponseObject, error)
+	// ListPets List the caller's pets
+	// (GET /api/v1/pets)
+	ListPets(ctx context.Context, request ListPetsRequestObject) (ListPetsResponseObject, error)
+	// CreatePet Create a pet
+	// (POST /api/v1/pets)
+	CreatePet(ctx context.Context, request CreatePetRequestObject) (CreatePetResponseObject, error)
+	// ArchivePet Archive a pet
+	// (DELETE /api/v1/pets/{petId})
+	ArchivePet(ctx context.Context, request ArchivePetRequestObject) (ArchivePetResponseObject, error)
+	// GetPet Get a pet
+	// (GET /api/v1/pets/{petId})
+	GetPet(ctx context.Context, request GetPetRequestObject) (GetPetResponseObject, error)
+	// UpdatePet Update a pet
+	// (PATCH /api/v1/pets/{petId})
+	UpdatePet(ctx context.Context, request UpdatePetRequestObject) (UpdatePetResponseObject, error)
 	// GetHealthz Liveness check
 	// (GET /healthz)
 	GetHealthz(ctx context.Context, request GetHealthzRequestObject) (GetHealthzResponseObject, error)
@@ -1210,6 +1987,148 @@ func (sh *strictHandler) Register(w http.ResponseWriter, r *http.Request, params
 	}
 }
 
+// ListPets operation middleware
+func (sh *strictHandler) ListPets(w http.ResponseWriter, r *http.Request, params ListPetsParams) {
+	var request ListPetsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPets(ctx, request.(ListPetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPetsResponseObject); ok {
+		if err := validResponse.VisitListPetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePet operation middleware
+func (sh *strictHandler) CreatePet(w http.ResponseWriter, r *http.Request) {
+	var request CreatePetRequestObject
+
+	var body CreatePetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreatePet(ctx, request.(CreatePetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePetResponseObject); ok {
+		if err := validResponse.VisitCreatePetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchivePet operation middleware
+func (sh *strictHandler) ArchivePet(w http.ResponseWriter, r *http.Request, petId PetId) {
+	var request ArchivePetRequestObject
+
+	request.PetId = petId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ArchivePet(ctx, request.(ArchivePetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchivePet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ArchivePetResponseObject); ok {
+		if err := validResponse.VisitArchivePetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPet operation middleware
+func (sh *strictHandler) GetPet(w http.ResponseWriter, r *http.Request, petId PetId) {
+	var request GetPetRequestObject
+
+	request.PetId = petId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPet(ctx, request.(GetPetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPetResponseObject); ok {
+		if err := validResponse.VisitGetPetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePet operation middleware
+func (sh *strictHandler) UpdatePet(w http.ResponseWriter, r *http.Request, petId PetId) {
+	var request UpdatePetRequestObject
+
+	request.PetId = petId
+
+	var body UpdatePetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdatePet(ctx, request.(UpdatePetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePetResponseObject); ok {
+		if err := validResponse.VisitUpdatePetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealthz operation middleware
 func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 	var request GetHealthzRequestObject
@@ -1239,58 +2158,74 @@ func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"gwe9GAru1uLNoXLTLYSNOM7ub+7/NwAA//8=",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
