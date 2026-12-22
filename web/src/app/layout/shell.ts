@@ -2,12 +2,14 @@ import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
+import { Session } from '../core/auth/session';
 import { NAV_ITEMS } from './nav-items';
 
 /**
@@ -18,6 +20,7 @@ import { NAV_ITEMS } from './nav-items';
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MatButtonModule,
     MatIconModule,
     MatListModule,
     MatSidenavModule,
@@ -31,7 +34,14 @@ import { NAV_ITEMS } from './nav-items';
 })
 export class Shell {
   private readonly document = inject(DOCUMENT);
+  private readonly session = inject(Session);
+  private readonly router = inject(Router);
   protected readonly navItems = NAV_ITEMS;
+  protected readonly user = this.session.user;
+
+  protected logOut(): void {
+    this.session.logout().subscribe(() => void this.router.navigateByUrl('/login'));
+  }
 
   /** True on phone-sized screens, where navigation moves to bottom tabs. */
   protected readonly isSmall = toSignal(

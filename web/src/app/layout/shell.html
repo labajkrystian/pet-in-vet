@@ -5,6 +5,12 @@
     <mat-icon aria-hidden="true">pets</mat-icon>
     <span>petInVet</span>
   </a>
+  <span class="spacer"></span>
+  @if (user(); as u) {
+    <button mat-button type="button" (click)="logOut()" [attr.aria-label]="'Log out ' + u.email">
+      Log out
+    </button>
+  }
 </mat-toolbar>
 
 <mat-sidenav-container class="container" [class.small]="isSmall()">
