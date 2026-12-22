@@ -25,11 +25,11 @@ type window struct {
 }
 
 // NewLimiter returns a Limiter. now may be nil (time.Now).
-func NewLimiter(max int, win time.Duration, now func() time.Time) *Limiter {
+func NewLimiter(limit int, win time.Duration, now func() time.Time) *Limiter {
 	if now == nil {
 		now = time.Now
 	}
-	return &Limiter{max: max, window: win, now: now, entries: map[string]*window{}}
+	return &Limiter{max: limit, window: win, now: now, entries: map[string]*window{}}
 }
 
 // Allow records one event for key. When the limit is exceeded it returns false and the time to wait.
