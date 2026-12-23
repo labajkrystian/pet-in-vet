@@ -18,6 +18,7 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/config"
 	"github.com/labajkrystian/pet-in-vet/api/internal/db"
 	"github.com/labajkrystian/pet-in-vet/api/internal/httpserver"
+	"github.com/labajkrystian/pet-in-vet/api/internal/mail"
 	"github.com/labajkrystian/pet-in-vet/api/internal/repository"
 )
 
@@ -49,7 +50,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	defer pool.Close()
 
-	authSvc, err := auth.NewService(repository.New(pool), auth.NewTokens(cfg.JWTSecret))
+	sender, err := mail.NewSMTPSender(mail.SMTPConfig{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.MailFrom,
+	})
+	if err != nil {
+		return err
+	}
+	authSvc, err := auth.NewService(repository.New(pool), auth.NewTokens(cfg.JWTSecret),
+		auth.WithMailer(sender, cfg.AppBaseURL), auth.WithLogger(logger))
 	if err != nil {
 		return err
 	}

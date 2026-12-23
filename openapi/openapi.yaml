@@ -134,6 +134,83 @@ paths:
               description: Clears the `refresh_token` cookie.
               schema: { type: string }
         '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/auth/verify-email:
+    post:
+      operationId: verifyEmail
+      summary: Confirm an email address
+      description: |
+        Consumes the token from the verification email. A token expires after 24 hours and works once.
+        An unknown, expired or already used token returns 400.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenRequest' }
+      responses:
+        '204': { description: Email verified. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/auth/resend-verification:
+    post:
+      operationId: resendVerification
+      summary: Send the verification email again
+      description: |
+        Always returns 202, whether or not the email belongs to an unverified account, so it does not reveal
+        which emails are registered. A new link replaces earlier unused ones.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+      responses:
+        '202': { description: Accepted. If the account exists and is unverified an email is on its way. }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      summary: Email a password reset link
+      description: |
+        Always returns 202, whether or not the email belongs to an account. A reset link expires after 1 hour,
+        works once, and replaces earlier unused links.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+      responses:
+        '202': { description: Accepted. If the account exists an email is on its way. }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/auth/reset-password:
+    post:
+      operationId: resetPassword
+      summary: Set a new password with a reset token
+      description: |
+        Consumes the token from the reset email, sets the new password (10-128 characters) and revokes every
+        refresh token of the user. An unknown, expired or already used token returns 400.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204': { description: Password changed. All sessions are signed out. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /healthz:
     get:
       operationId: getHealthz
@@ -201,6 +278,22 @@ components:
         email: { type: string, format: email, maxLength: 254 }
         password: { type: string, minLength: 10, maxLength: 128, format: password }
         displayName: { type: string, maxLength: 100 }
+    TokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, maxLength: 256 }
+    EmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+    ResetPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token: { type: string, maxLength: 256 }
+        password: { type: string, minLength: 10, maxLength: 128, format: password }
     LoginRequest:
       type: object
       required: [email, password]
