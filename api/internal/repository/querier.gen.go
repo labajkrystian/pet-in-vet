@@ -12,6 +12,9 @@ import (
 
 type Querier interface {
 	ArchivePet(ctx context.Context, arg ArchivePetParams) error
+	// Marks a live token as used and returns it. Succeeds once: an unknown, expired or used token returns no rows.
+	ConsumeEmailToken(ctx context.Context, arg ConsumeEmailTokenParams) (EmailToken, error)
+	CreateEmailToken(ctx context.Context, arg CreateEmailTokenParams) (EmailToken, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	GetPetForMember(ctx context.Context, arg GetPetForMemberParams) (GetPetForMemberRow, error)
@@ -20,12 +23,16 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	InsertPet(ctx context.Context, arg InsertPetParams) (Pet, error)
 	InsertPetMember(ctx context.Context, arg InsertPetMemberParams) error
+	// A new link replaces earlier unused ones.
+	InvalidateEmailTokens(ctx context.Context, arg InvalidateEmailTokensParams) (int64, error)
 	ListPetsForMember(ctx context.Context, arg ListPetsForMemberParams) ([]ListPetsForMemberRow, error)
+	MarkUserEmailVerified(ctx context.Context, arg MarkUserEmailVerifiedParams) error
 	// Marks a token as used. Only succeeds once: a second call returns no rows, which callers treat as reuse.
 	RevokeRefreshToken(ctx context.Context, arg RevokeRefreshTokenParams) (RefreshToken, error)
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) (int64, error)
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) (int64, error)
 	UpdatePet(ctx context.Context, arg UpdatePetParams) (Pet, error)
+	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 }
 
 var _ Querier = (*Queries)(nil)

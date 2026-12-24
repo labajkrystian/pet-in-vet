@@ -1,4 +1,5 @@
 export * from './auth-session';
+export * from './email-request';
 export * from './field-error';
 export * from './health';
 export * from './login-request';
@@ -11,4 +12,6 @@ export * from './pet-sex';
 export * from './pet-update';
 export * from './problem';
 export * from './register-request';
+export * from './reset-password-request';
+export * from './token-request';
 export * from './user';

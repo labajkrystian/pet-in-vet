@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/mail"
 	"strings"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	appmail "github.com/labajkrystian/pet-in-vet/api/internal/mail"
 	"github.com/labajkrystian/pet-in-vet/api/internal/repository"
 )
 
@@ -54,6 +56,7 @@ type Store interface {
 	GetRefreshTokenByHash(ctx context.Context, tokenHash []byte) (repository.RefreshToken, error)
 	RevokeRefreshToken(ctx context.Context, arg repository.RevokeRefreshTokenParams) (repository.RefreshToken, error)
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) (int64, error)
+	EmailStore
 }
 
 // Session is the result of register, login and refresh.
@@ -69,17 +72,25 @@ type Service struct {
 	store  Store
 	tokens *Tokens
 	now    func() time.Time
+	mailer appmail.Sender // nil disables emails
+	// baseURL is the web app origin used in email links.
+	baseURL string
+	log     *slog.Logger
 	// dummyHash is verified when the email is unknown, so login timing does not reveal accounts.
 	dummyHash string
 }
 
 // NewService builds a Service.
-func NewService(store Store, tokens *Tokens) (*Service, error) {
+func NewService(store Store, tokens *Tokens, opts ...Option) (*Service, error) {
 	dummy, err := HashPassword("not-a-real-password")
 	if err != nil {
 		return nil, err
 	}
-	return &Service{store: store, tokens: tokens, now: time.Now, dummyHash: dummy}, nil
+	s := &Service{store: store, tokens: tokens, now: time.Now, dummyHash: dummy, log: slog.Default()}
+	for _, o := range opts {
+		o(s)
+	}
+	return s, nil
 }
 
 // Tokens returns the access token signer/verifier.
@@ -115,6 +126,7 @@ func (s *Service) Register(ctx context.Context, email, password, displayName str
 		}
 		return Session{}, fmt.Errorf("create user: %w", err)
 	}
+	s.sendToken(ctx, user, purposeVerify)
 	return s.startSession(ctx, user, uuid.New())
 }
 
