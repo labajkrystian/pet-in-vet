@@ -1,0 +1,17 @@
+.auth {
+  display: block;
+  max-width: 24rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 0;
+}
