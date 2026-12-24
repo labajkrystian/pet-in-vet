@@ -1,9 +1,10 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { of } from 'rxjs';
+import { Session } from '../core/auth/session';
 import { NAV_ITEMS } from './nav-items';
 import { Shell } from './shell';
 
@@ -19,6 +20,7 @@ async function renderShell(smallScreen: boolean) {
   const view = await render(Shell, {
     routes: stubRoutes,
     providers: [
+      { provide: Session, useValue: { user: signal(null), logout: () => of(undefined) } },
       {
         provide: BreakpointObserver,
         useValue: { observe: () => of({ matches: smallScreen, breakpoints: {} }) },
