@@ -27,16 +27,22 @@ const (
 type Handler struct {
 	svc          *Service
 	cookieSecure bool
+	prot         *Protection // nil disables rate limiting and lockout
 }
 
 // NewHandler returns the HTTP handler. cookieSecure sets the Secure flag on the refresh cookie.
-func NewHandler(svc *Service, cookieSecure bool) *Handler {
-	return &Handler{svc: svc, cookieSecure: cookieSecure}
+func NewHandler(svc *Service, cookieSecure bool, opts ...Option) *Handler {
+	h := &Handler{svc: svc, cookieSecure: cookieSecure}
+	for _, o := range opts {
+		o(h)
+	}
+	return h
 }
 
 // Routes mounts the auth endpoints under /api/v1/auth.
 func (h *Handler) Routes(r chi.Router) {
 	r.Route("/api/v1/auth", func(r chi.Router) {
+		r.Use(h.ipMiddleware)
 		r.Post("/register", h.register)
 		r.Post("/login", h.login)
 		r.Post("/refresh", h.refresh)
@@ -126,6 +132,9 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
+	if !h.allowEmail(w, body.Email) {
+		return
+	}
 	sess, err := h.svc.Register(r.Context(), body.Email, body.Password, body.DisplayName)
 	if err != nil {
 		h.fail(w, r, err)
@@ -139,10 +148,26 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
+	if !h.allowEmail(w, body.Email) {
+		return
+	}
+	key := normalizeEmail(body.Email)
+	if h.prot != nil {
+		if locked, wait := h.prot.lockout.Locked(key); locked {
+			tooMany(w, wait)
+			return
+		}
+	}
 	sess, err := h.svc.Login(r.Context(), body.Email, body.Password)
 	if err != nil {
+		if h.prot != nil && errors.Is(err, ErrInvalidCredentials) {
+			h.prot.lockout.Fail(key)
+		}
 		h.fail(w, r, err)
 		return
+	}
+	if h.prot != nil {
+		h.prot.lockout.Reset(key)
 	}
 	h.writeSession(w, r, http.StatusOK, sess)
 }

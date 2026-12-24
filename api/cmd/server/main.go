@@ -61,7 +61,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
-	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure)
+	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure, auth.WithProtection(auth.NewProtection(auth.ProtectionConfig{})))
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
