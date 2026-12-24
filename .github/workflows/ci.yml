@@ -107,7 +107,7 @@ jobs:
       - run: npm run test:mobile
 
   docker:
-    name: docker (API image, size, non-root, compose app profile)
+    name: docker (API and web images, size, non-root, compose app profile, web smoke test)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -121,10 +121,22 @@ jobs:
           push: false
           load: true
           tags: petinvet-api:local
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
       - name: Image is under 40 MB and runs as non-root
         run: node scripts/dev/check-image.mjs petinvet-api:local
+      - name: Build web image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          file: web/Dockerfile
+          push: false
+          load: true
+          tags: petinvet-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: Smoke test web image (non-root, port 8080, deep links, API_BASE_URL, cache headers)
+        run: bash web/scripts/container-smoke.sh petinvet-web:ci
       - name: docker compose --profile app serves GET /healthz 200
         run: |
           docker compose --env-file .env.example --profile app up -d --no-build --wait postgres minio mailpit api
