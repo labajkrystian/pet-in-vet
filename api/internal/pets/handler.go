@@ -42,9 +42,9 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Use(auth.Middleware(h.tokens))
 		r.Get("/", h.list)
 		r.Post("/", h.create)
-		r.Get("/{petId}", h.get)
-		r.Patch("/{petId}", h.update)
-		r.Delete("/{petId}", h.archive)
+		r.With(RequirePet(h.svc, PermRead)).Get("/{petId}", h.get)
+		r.With(RequirePet(h.svc, PermWrite)).Patch("/{petId}", h.update)
+		r.With(RequirePet(h.svc, PermManage)).Delete("/{petId}", h.archive)
 	})
 }
 

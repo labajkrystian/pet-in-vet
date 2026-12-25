@@ -37,6 +37,12 @@ func unauthorized(w http.ResponseWriter) {
 	problem.Write(w, problem.New(http.StatusUnauthorized, "The access token is missing, invalid or expired."))
 }
 
+// WithUserID returns ctx carrying id as the authenticated user. Middleware does this for real requests;
+// tests and other middleware can use it to set the caller.
+func WithUserID(ctx context.Context, id uuid.UUID) context.Context {
+	return context.WithValue(ctx, ctxKey{}, id)
+}
+
 // UserID returns the authenticated user stored by Middleware.
 func UserID(ctx context.Context) (uuid.UUID, bool) {
 	id, ok := ctx.Value(ctxKey{}).(uuid.UUID)
