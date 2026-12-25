@@ -31,7 +31,7 @@ type Handler struct {
 }
 
 // NewHandler returns the HTTP handler. cookieSecure sets the Secure flag on the refresh cookie.
-func NewHandler(svc *Service, cookieSecure bool, opts ...Option) *Handler {
+func NewHandler(svc *Service, cookieSecure bool, opts ...HandlerOption) *Handler {
 	h := &Handler{svc: svc, cookieSecure: cookieSecure}
 	for _, o := range opts {
 		o(h)

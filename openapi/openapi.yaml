@@ -29,6 +29,8 @@ tags:
     description: Operational endpoints such as health checks.
   - name: auth
     description: Register, log in, refresh and log out.
+  - name: pets
+    description: Pets and who may see them. A pet belongs to its members, not to one account.
 paths:
   /api/v1/auth/register:
     post:
@@ -134,6 +136,106 @@ paths:
               description: Clears the `refresh_token` cookie.
               schema: { type: string }
         '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets:
+    get:
+      operationId: listPets
+      summary: List the caller's pets
+      description: |
+        Returns the pets the caller is a member of, newest first. Archived pets are left out unless
+        `includeArchived` is true. Each pet carries the caller's role.
+      tags: [pets]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: includeArchived
+          in: query
+          description: Also return archived pets.
+          required: false
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: A page of pets.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PetList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createPet
+      summary: Create a pet
+      description: The caller becomes the owner of the new pet.
+      tags: [pets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PetCreate' }
+      responses:
+        '201':
+          description: The pet was created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: getPet
+      summary: Get a pet
+      description: Any member can read the pet. Non-members get 404.
+      tags: [pets]
+      responses:
+        '200':
+          description: The pet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updatePet
+      summary: Update a pet
+      description: |
+        Owners and editors can update. Omitted fields stay as they are; an empty string clears an optional text
+        field and `birthOn: null` clears the birth date. Viewers get 403, non-members 404.
+      tags: [pets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PetUpdate' }
+      responses:
+        '200':
+          description: The updated pet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: archivePet
+      summary: Archive a pet
+      description: |
+        Only owners can archive. The pet and its history are kept (`archivedAt` is set); nothing is deleted.
+        Archiving an archived pet succeeds again. Editors and viewers get 403, non-members 404.
+      tags: [pets]
+      responses:
+        '204':
+          description: The pet is archived.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/auth/verify-email:
     post:
       operationId: verifyEmail
@@ -237,6 +339,11 @@ components:
       in: cookie
       name: refresh_token
   parameters:
+    PetId:
+      name: petId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ClientPlatform:
       name: X-Client-Platform
       in: header
@@ -322,6 +429,67 @@ components:
           description: Refresh token. Only present for mobile clients (`X-Client-Platform` mobile); web gets a cookie.
           type: string
         user: { $ref: '#/components/schemas/User' }
+    PetRole:
+      description: The caller's role on the pet.
+      type: string
+      enum: [owner, editor, viewer]
+    PetSex:
+      type: string
+      enum: [unknown, male, female]
+    Pet:
+      type: object
+      required: [id, name, species, sex, breed, microchip, allergies, chronicConditions, role, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        species: { type: string }
+        breed: { type: string }
+        sex: { $ref: '#/components/schemas/PetSex' }
+        birthOn: { type: string, format: date }
+        microchip: { type: string }
+        allergies: { type: string }
+        chronicConditions: { type: string }
+        archivedAt: { type: string, format: date-time }
+        role: { $ref: '#/components/schemas/PetRole' }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PetCreate:
+      type: object
+      required: [name, species]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        species: { type: string, minLength: 1, maxLength: 50 }
+        breed: { type: string, maxLength: 100 }
+        sex: { $ref: '#/components/schemas/PetSex' }
+        birthOn: { type: string, format: date }
+        microchip: { type: string, maxLength: 50 }
+        allergies: { type: string, maxLength: 2000 }
+        chronicConditions: { type: string, maxLength: 2000 }
+    PetUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        species: { type: string, minLength: 1, maxLength: 50 }
+        breed: { type: string, maxLength: 100 }
+        sex: { $ref: '#/components/schemas/PetSex' }
+        birthOn:
+          description: Birth date. Send null to clear it.
+          oneOf:
+            - { type: string, format: date }
+            - { type: 'null' }
+        microchip: { type: string, maxLength: 50 }
+        allergies: { type: string, maxLength: 2000 }
+        chronicConditions: { type: string, maxLength: 2000 }
+    PetList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Pet' }
+        page: { $ref: '#/components/schemas/PageInfo' }
     Health:
       type: object
       required: [status]

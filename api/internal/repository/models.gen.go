@@ -20,6 +20,33 @@ type EmailToken struct {
 	UsedAt    *time.Time
 }
 
+type Pet struct {
+	ID                uuid.UUID
+	Name              string
+	Species           string
+	Breed             string
+	Sex               string
+	BirthOn           *time.Time
+	Microchip         string
+	Allergies         string
+	ChronicConditions string
+	ArchivedAt        *time.Time
+	CreatedBy         uuid.UUID
+	UpdatedBy         uuid.UUID
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+type PetMember struct {
+	PetID     uuid.UUID
+	UserID    uuid.UUID
+	Role      string
+	CreatedBy uuid.UUID
+	UpdatedBy uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type RefreshToken struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID

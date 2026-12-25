@@ -60,11 +60,11 @@ func NewProtection(c ProtectionConfig) *Protection {
 	}
 }
 
-// Option configures a Handler.
-type Option func(*Handler)
+// HandlerOption configures a Handler.
+type HandlerOption func(*Handler)
 
 // WithProtection enables rate limiting and lockout.
-func WithProtection(p *Protection) Option { return func(h *Handler) { h.prot = p } }
+func WithProtection(p *Protection) HandlerOption { return func(h *Handler) { h.prot = p } }
 
 // ipMiddleware limits requests per client IP.
 func (h *Handler) ipMiddleware(next http.Handler) http.Handler {

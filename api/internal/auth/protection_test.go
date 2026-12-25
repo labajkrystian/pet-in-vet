@@ -49,6 +49,28 @@ func (noUsers) RevokeRefreshToken(context.Context, repository.RevokeRefreshToken
 
 func (noUsers) RevokeRefreshTokenFamily(context.Context, uuid.UUID) (int64, error) { return 0, nil }
 
+func (noUsers) CreateEmailToken(context.Context, repository.CreateEmailTokenParams) (repository.EmailToken, error) {
+	return repository.EmailToken{}, pgx.ErrNoRows
+}
+
+func (noUsers) ConsumeEmailToken(context.Context, repository.ConsumeEmailTokenParams) (repository.EmailToken, error) {
+	return repository.EmailToken{}, pgx.ErrNoRows
+}
+
+func (noUsers) InvalidateEmailTokens(context.Context, repository.InvalidateEmailTokensParams) (int64, error) {
+	return 0, nil
+}
+
+func (noUsers) MarkUserEmailVerified(context.Context, repository.MarkUserEmailVerifiedParams) error {
+	return nil
+}
+
+func (noUsers) UpdateUserPassword(context.Context, repository.UpdateUserPasswordParams) error {
+	return nil
+}
+
+func (noUsers) RevokeUserRefreshTokens(context.Context, uuid.UUID) (int64, error) { return 0, nil }
+
 type clock struct {
 	mu sync.Mutex
 	t  time.Time

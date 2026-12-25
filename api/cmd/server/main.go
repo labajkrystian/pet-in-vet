@@ -19,6 +19,7 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/db"
 	"github.com/labajkrystian/pet-in-vet/api/internal/httpserver"
 	"github.com/labajkrystian/pet-in-vet/api/internal/mail"
+	"github.com/labajkrystian/pet-in-vet/api/internal/pets"
 	"github.com/labajkrystian/pet-in-vet/api/internal/repository"
 )
 
@@ -56,16 +57,18 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
-	authSvc, err := auth.NewService(repository.New(pool), auth.NewTokens(cfg.JWTSecret),
+	tokens := auth.NewTokens(cfg.JWTSecret)
+	authSvc, err := auth.NewService(repository.New(pool), tokens,
 		auth.WithMailer(sender, cfg.AppBaseURL), auth.WithLogger(logger))
 	if err != nil {
 		return err
 	}
 	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure, auth.WithProtection(auth.NewProtection(auth.ProtectionConfig{})))
+	petsHandler := pets.NewHandler(pets.NewService(pets.NewPgStore(pool)), tokens)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes)),
+		Handler:           httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
