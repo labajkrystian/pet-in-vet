@@ -131,7 +131,7 @@ func (h *Handler) updateClinic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID, _ := auth.UserID(r.Context())
-	c, err := h.svc.UpdateClinic(r.Context(), userID, id, ClinicUpdate{Name: b.Name, Address: b.Address, Phone: b.Phone, Email: b.Email})
+	c, err := h.svc.UpdateClinic(r.Context(), userID, id, ClinicUpdate(b))
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -222,7 +222,7 @@ func (h *Handler) updateVet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID, _ := auth.UserID(r.Context())
-	v, err := h.svc.UpdateVet(r.Context(), userID, id, VetUpdate{Name: b.Name, Phone: b.Phone, Email: b.Email})
+	v, err := h.svc.UpdateVet(r.Context(), userID, id, VetUpdate(b))
 	if err != nil {
 		h.fail(w, r, err)
 		return

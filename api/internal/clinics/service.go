@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// ErrNotFound: the record does not exist or belongs to another user.
+// ErrNotFound means the record does not exist or belongs to another user.
 var ErrNotFound = errors.New("clinics: not found")
 
 // FieldError describes one invalid input field.
