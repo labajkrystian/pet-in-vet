@@ -31,6 +31,8 @@ tags:
     description: Register, log in, refresh and log out.
   - name: pets
     description: Pets and who may see them. A pet belongs to its members, not to one account.
+  - name: clinics
+    description: The caller's saved clinics and vets. Each user sees only their own (BR-14).
 paths:
   /api/v1/auth/register:
     post:
@@ -236,6 +238,202 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/clinics:
+    get:
+      operationId: listClinics
+      summary: List the caller's clinics
+      description: Returns only clinics owned by the caller (BR-14), newest first.
+      tags: [clinics]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of clinics.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClinicList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createClinic
+      summary: Save a clinic
+      description: The caller becomes the owner of the clinic (BR-14).
+      tags: [clinics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClinicCreate' }
+      responses:
+        '201':
+          description: The clinic was saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Clinic' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/clinics/{clinicId}:
+    parameters:
+      - $ref: '#/components/parameters/ClinicId'
+    get:
+      operationId: getClinic
+      summary: Get a clinic
+      description: Clinics of other users are 404.
+      tags: [clinics]
+      responses:
+        '200':
+          description: The clinic.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Clinic' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateClinic
+      summary: Update a clinic
+      description: Omitted fields stay as they are; an empty string clears an optional field.
+      tags: [clinics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClinicUpdate' }
+      responses:
+        '200':
+          description: The updated clinic.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Clinic' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: deleteClinic
+      summary: Delete a clinic
+      description: Hard deletes the clinic and its vets (BR-13).
+      tags: [clinics]
+      responses:
+        '204':
+          description: The clinic is deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/clinics/{clinicId}/vets:
+    parameters:
+      - $ref: '#/components/parameters/ClinicId'
+    get:
+      operationId: listClinicVets
+      summary: List the vets of a clinic
+      description: Vets of one of the caller's clinics, newest first. Other users' clinics are 404.
+      tags: [clinics]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of vets.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VetList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createVet
+      summary: Save a vet at a clinic
+      description: The clinic must be the caller's, else 404.
+      tags: [clinics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VetCreate' }
+      responses:
+        '201':
+          description: The vet was saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/vets:
+    get:
+      operationId: listVets
+      summary: List all the caller's vets
+      description: Vets of all the caller's clinics, newest first (BR-14).
+      tags: [clinics]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of vets.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VetList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/vets/{vetId}:
+    parameters:
+      - $ref: '#/components/parameters/VetId'
+    get:
+      operationId: getVet
+      summary: Get a vet
+      description: Vets of other users are 404.
+      tags: [clinics]
+      responses:
+        '200':
+          description: The vet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateVet
+      summary: Update a vet
+      description: A vet stays at its clinic. Omitted fields stay as they are; an empty string clears an optional field.
+      tags: [clinics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VetUpdate' }
+      responses:
+        '200':
+          description: The updated vet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: deleteVet
+      summary: Delete a vet
+      description: Hard deletes the vet (BR-13). Vets of other users are 404.
+      tags: [clinics]
+      responses:
+        '204':
+          description: The vet is deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/auth/verify-email:
     post:
       operationId: verifyEmail
@@ -341,6 +539,16 @@ components:
   parameters:
     PetId:
       name: petId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ClinicId:
+      name: clinicId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    VetId:
+      name: vetId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -489,6 +697,76 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Pet' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    Clinic:
+      type: object
+      required: [id, name, address, phone, email, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        address: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ClinicCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        address: { type: string, maxLength: 500 }
+        phone: { type: string, maxLength: 50 }
+        email: { type: string, maxLength: 254 }
+    ClinicUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        address: { type: string, maxLength: 500 }
+        phone: { type: string, maxLength: 50 }
+        email: { type: string, maxLength: 254 }
+    ClinicList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Clinic' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    Vet:
+      type: object
+      required: [id, clinicId, name, phone, email, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        clinicId: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    VetCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        phone: { type: string, maxLength: 50 }
+        email: { type: string, maxLength: 254 }
+    VetUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        phone: { type: string, maxLength: 50 }
+        email: { type: string, maxLength: 254 }
+    VetList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Vet' }
         page: { $ref: '#/components/schemas/PageInfo' }
     Health:
       type: object

@@ -10,6 +10,19 @@ import (
 	"github.com/google/uuid"
 )
 
+type Clinic struct {
+	ID          uuid.UUID
+	OwnerUserID uuid.UUID
+	Name        string
+	Address     string
+	Phone       string
+	Email       string
+	CreatedBy   uuid.UUID
+	UpdatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type EmailToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
@@ -66,4 +79,17 @@ type User struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	EmailVerifiedAt *time.Time
+}
+
+type Vet struct {
+	ID          uuid.UUID
+	OwnerUserID uuid.UUID
+	ClinicID    uuid.UUID
+	Name        string
+	Phone       string
+	Email       string
+	CreatedBy   uuid.UUID
+	UpdatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
