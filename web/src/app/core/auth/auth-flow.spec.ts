@@ -68,6 +68,8 @@ describe('auth flow (sign up, log out, log in)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
     http.expectOne('/api/v1/auth/login').flush(session('token-2'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Pets' })).toBeTruthy();
+    // The pet list loads on each visit to /pets; answer those, then nothing else may be pending.
+    http.match('/api/v1/pets').forEach((r) => r.flush({ items: [], page: {} }));
     http.verify();
   });
 
