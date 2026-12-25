@@ -1,4 +1,8 @@
 export * from './auth-session';
+export * from './clinic';
+export * from './clinic-create';
+export * from './clinic-list';
+export * from './clinic-update';
 export * from './email-request';
 export * from './field-error';
 export * from './health';
@@ -15,3 +19,7 @@ export * from './register-request';
 export * from './reset-password-request';
 export * from './token-request';
 export * from './user';
+export * from './vet';
+export * from './vet-create';
+export * from './vet-list';
+export * from './vet-update';
