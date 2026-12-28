@@ -64,11 +64,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure, auth.WithProtection(auth.NewProtection(auth.ProtectionConfig{})))
-	petsHandler := pets.NewHandler(pets.NewService(pets.NewPgStore(pool)), tokens)
+	petsStore := pets.NewPgStore(pool)
+	petsSvc := pets.NewService(petsStore)
+	petsHandler := pets.NewHandler(petsSvc, tokens)
+	membersHandler := pets.NewMemberHandler(pets.NewMemberService(petsSvc, petsStore,
+		pets.WithMailer(sender, cfg.AppBaseURL), pets.WithLogger(logger)), tokens)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes)),
+		Handler:           httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes), httpserver.WithRoutes(membersHandler.Routes)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

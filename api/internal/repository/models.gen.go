@@ -37,6 +37,21 @@ type Pet struct {
 	UpdatedAt         time.Time
 }
 
+type PetInvite struct {
+	ID         uuid.UUID
+	PetID      uuid.UUID
+	Email      string
+	Role       string
+	TokenHash  []byte
+	ExpiresAt  time.Time
+	AcceptedAt *time.Time
+	AcceptedBy *uuid.UUID
+	RevokedAt  *time.Time
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type PetMember struct {
 	PetID     uuid.UUID
 	UserID    uuid.UUID
