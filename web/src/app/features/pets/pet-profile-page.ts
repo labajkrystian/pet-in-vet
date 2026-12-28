@@ -5,12 +5,13 @@ import { PetsService } from '../../api/api/pets.service';
 import { Pet } from '../../api/model/pet';
 import { PetRole } from '../../api/model/pet-role';
 import { problemMessage } from '../../core/auth/problem-message';
+import { MembersPanel } from './members-panel';
 import { petInitial } from './pet-initial';
 
 @Component({
   selector: 'app-pet-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule],
+  imports: [RouterLink, MatButtonModule, MembersPanel],
   styleUrl: './pets.scss',
   template: `
     <a routerLink="/pets">← All pets</a>
@@ -69,6 +70,7 @@ import { petInitial } from './pet-initial';
           }
         </div>
       }
+      <app-members-panel [petId]="p.id" [role]="p.role" />
     }
   `,
 })
