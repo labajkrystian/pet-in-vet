@@ -17,7 +17,10 @@ type Querier interface {
 	CreateEmailToken(ctx context.Context, arg CreateEmailTokenParams) (EmailToken, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteClinic(ctx context.Context, arg DeleteClinicParams) (int64, error)
 	DeletePetMember(ctx context.Context, arg DeletePetMemberParams) (int64, error)
+	DeleteVet(ctx context.Context, arg DeleteVetParams) (int64, error)
+	GetClinicForOwner(ctx context.Context, arg GetClinicForOwnerParams) (Clinic, error)
 	GetPetForMember(ctx context.Context, arg GetPetForMemberParams) (GetPetForMemberRow, error)
 	GetPetInviteByTokenHashForUpdate(ctx context.Context, tokenHash []byte) (PetInvite, error)
 	GetPetMemberRole(ctx context.Context, arg GetPetMemberRoleParams) (string, error)
@@ -25,15 +28,20 @@ type Querier interface {
 	GetRefreshTokenByHash(ctx context.Context, tokenHash []byte) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	GetVetForOwner(ctx context.Context, arg GetVetForOwnerParams) (Vet, error)
+	InsertClinic(ctx context.Context, arg InsertClinicParams) (Clinic, error)
 	InsertPet(ctx context.Context, arg InsertPetParams) (Pet, error)
 	InsertPetInvite(ctx context.Context, arg InsertPetInviteParams) (PetInvite, error)
 	InsertPetMember(ctx context.Context, arg InsertPetMemberParams) error
 	InsertPetMemberIfAbsent(ctx context.Context, arg InsertPetMemberIfAbsentParams) (int64, error)
+	InsertVet(ctx context.Context, arg InsertVetParams) (Vet, error)
 	// A new link replaces earlier unused ones.
 	InvalidateEmailTokens(ctx context.Context, arg InvalidateEmailTokensParams) (int64, error)
+	ListClinicsForOwner(ctx context.Context, arg ListClinicsForOwnerParams) ([]Clinic, error)
 	ListPendingPetInvites(ctx context.Context, arg ListPendingPetInvitesParams) ([]PetInvite, error)
 	ListPetMembers(ctx context.Context, petID uuid.UUID) ([]ListPetMembersRow, error)
 	ListPetsForMember(ctx context.Context, arg ListPetsForMemberParams) ([]ListPetsForMemberRow, error)
+	ListVetsForOwner(ctx context.Context, arg ListVetsForOwnerParams) ([]Vet, error)
 	LockPetOwners(ctx context.Context, petID uuid.UUID) ([]uuid.UUID, error)
 	MarkPetInviteAccepted(ctx context.Context, arg MarkPetInviteAcceptedParams) error
 	MarkUserEmailVerified(ctx context.Context, arg MarkUserEmailVerifiedParams) error
@@ -44,9 +52,11 @@ type Querier interface {
 	RevokeRefreshToken(ctx context.Context, arg RevokeRefreshTokenParams) (RefreshToken, error)
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) (int64, error)
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) (int64, error)
+	UpdateClinic(ctx context.Context, arg UpdateClinicParams) (Clinic, error)
 	UpdatePet(ctx context.Context, arg UpdatePetParams) (Pet, error)
 	UpdatePetMemberRole(ctx context.Context, arg UpdatePetMemberRoleParams) (int64, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
+	UpdateVet(ctx context.Context, arg UpdateVetParams) (Vet, error)
 }
 
 var _ Querier = (*Queries)(nil)

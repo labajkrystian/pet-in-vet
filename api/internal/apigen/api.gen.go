@@ -164,6 +164,43 @@ type AuthSession struct {
 	User         User    `json:"user"`
 }
 
+// Clinic defines model for Clinic.
+type Clinic struct {
+	Address   string             `json:"address"`
+	CreatedAt time.Time          `json:"createdAt"`
+	CreatedBy openapi_types.UUID `json:"createdBy"`
+	Email     string             `json:"email"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+	Phone     string             `json:"phone"`
+	UpdatedAt time.Time          `json:"updatedAt"`
+	UpdatedBy openapi_types.UUID `json:"updatedBy"`
+}
+
+// ClinicCreate defines model for ClinicCreate.
+type ClinicCreate struct {
+	Address *string `json:"address,omitempty"`
+	Email   *string `json:"email,omitempty"`
+	Name    string  `json:"name"`
+	Phone   *string `json:"phone,omitempty"`
+}
+
+// ClinicList defines model for ClinicList.
+type ClinicList struct {
+	Items []Clinic `json:"items"`
+
+	// Page Cursor pagination state, returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// ClinicUpdate defines model for ClinicUpdate.
+type ClinicUpdate struct {
+	Address *string `json:"address,omitempty"`
+	Email   *string `json:"email,omitempty"`
+	Name    *string `json:"name,omitempty"`
+	Phone   *string `json:"phone,omitempty"`
+}
+
 // EmailRequest defines model for EmailRequest.
 type EmailRequest struct {
 	Email openapi_types.Email `json:"email"`
@@ -360,8 +397,46 @@ type User struct {
 	Id          openapi_types.UUID  `json:"id"`
 }
 
+// Vet defines model for Vet.
+type Vet struct {
+	ClinicId  openapi_types.UUID `json:"clinicId"`
+	CreatedAt time.Time          `json:"createdAt"`
+	CreatedBy openapi_types.UUID `json:"createdBy"`
+	Email     string             `json:"email"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+	Phone     string             `json:"phone"`
+	UpdatedAt time.Time          `json:"updatedAt"`
+	UpdatedBy openapi_types.UUID `json:"updatedBy"`
+}
+
+// VetCreate defines model for VetCreate.
+type VetCreate struct {
+	Email *string `json:"email,omitempty"`
+	Name  string  `json:"name"`
+	Phone *string `json:"phone,omitempty"`
+}
+
+// VetList defines model for VetList.
+type VetList struct {
+	Items []Vet `json:"items"`
+
+	// Page Cursor pagination state, returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// VetUpdate defines model for VetUpdate.
+type VetUpdate struct {
+	Email *string `json:"email,omitempty"`
+	Name  *string `json:"name,omitempty"`
+	Phone *string `json:"phone,omitempty"`
+}
+
 // ClientPlatform defines model for ClientPlatform.
 type ClientPlatform string
+
+// ClinicId defines model for ClinicId.
+type ClinicId = openapi_types.UUID
 
 // Cursor defines model for Cursor.
 type Cursor = string
@@ -374,6 +449,9 @@ type PetId = openapi_types.UUID
 
 // RefreshTokenHeader defines model for RefreshTokenHeader.
 type RefreshTokenHeader = string
+
+// VetId defines model for VetId.
+type VetId = openapi_types.UUID
 
 // BadRequest RFC 9457 problem details, returned by every error response.
 type BadRequest = Problem
@@ -438,6 +516,24 @@ type RegisterParams struct {
 // RegisterParamsXClientPlatform defines parameters for Register.
 type RegisterParamsXClientPlatform string
 
+// ListClinicsParams defines parameters for ListClinics.
+type ListClinicsParams struct {
+	// Cursor Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListClinicVetsParams defines parameters for ListClinicVets.
+type ListClinicVetsParams struct {
+	// Cursor Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListPetsParams defines parameters for ListPets.
 type ListPetsParams struct {
 	// Cursor Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
@@ -448,6 +544,15 @@ type ListPetsParams struct {
 
 	// IncludeArchived Also return archived pets.
 	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
+}
+
+// ListVetsParams defines parameters for ListVets.
+type ListVetsParams struct {
+	// Cursor Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
@@ -468,6 +573,15 @@ type ResetPasswordJSONRequestBody = ResetPasswordRequest
 // VerifyEmailJSONRequestBody defines body for VerifyEmail for application/json ContentType.
 type VerifyEmailJSONRequestBody = TokenRequest
 
+// CreateClinicJSONRequestBody defines body for CreateClinic for application/json ContentType.
+type CreateClinicJSONRequestBody = ClinicCreate
+
+// UpdateClinicJSONRequestBody defines body for UpdateClinic for application/json ContentType.
+type UpdateClinicJSONRequestBody = ClinicUpdate
+
+// CreateVetJSONRequestBody defines body for CreateVet for application/json ContentType.
+type CreateVetJSONRequestBody = VetCreate
+
 // CreatePetJSONRequestBody defines body for CreatePet for application/json ContentType.
 type CreatePetJSONRequestBody = PetCreate
 
@@ -479,6 +593,9 @@ type InvitePetMemberJSONRequestBody = InviteCreate
 
 // UpdatePetMemberJSONRequestBody defines body for UpdatePetMember for application/json ContentType.
 type UpdatePetMemberJSONRequestBody = MemberUpdate
+
+// UpdateVetJSONRequestBody defines body for UpdateVet for application/json ContentType.
+type UpdateVetJSONRequestBody = VetUpdate
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -506,6 +623,27 @@ type ServerInterface interface {
 	// VerifyEmail Confirm an email address
 	// (POST /api/v1/auth/verify-email)
 	VerifyEmail(w http.ResponseWriter, r *http.Request)
+	// ListClinics List the caller's clinics
+	// (GET /api/v1/clinics)
+	ListClinics(w http.ResponseWriter, r *http.Request, params ListClinicsParams)
+	// CreateClinic Save a clinic
+	// (POST /api/v1/clinics)
+	CreateClinic(w http.ResponseWriter, r *http.Request)
+	// DeleteClinic Delete a clinic
+	// (DELETE /api/v1/clinics/{clinicId})
+	DeleteClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId)
+	// GetClinic Get a clinic
+	// (GET /api/v1/clinics/{clinicId})
+	GetClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId)
+	// UpdateClinic Update a clinic
+	// (PATCH /api/v1/clinics/{clinicId})
+	UpdateClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId)
+	// ListClinicVets List the vets of a clinic
+	// (GET /api/v1/clinics/{clinicId}/vets)
+	ListClinicVets(w http.ResponseWriter, r *http.Request, clinicId ClinicId, params ListClinicVetsParams)
+	// CreateVet Save a vet at a clinic
+	// (POST /api/v1/clinics/{clinicId}/vets)
+	CreateVet(w http.ResponseWriter, r *http.Request, clinicId ClinicId)
 	// AcceptInvite Accept an invite
 	// (POST /api/v1/invites/{token}/accept)
 	AcceptInvite(w http.ResponseWriter, r *http.Request, token string)
@@ -542,6 +680,18 @@ type ServerInterface interface {
 	// UpdatePetMember Change a member's role
 	// (PATCH /api/v1/pets/{petId}/members/{userId})
 	UpdatePetMember(w http.ResponseWriter, r *http.Request, petId PetId, userId openapi_types.UUID)
+	// ListVets List all the caller's vets
+	// (GET /api/v1/vets)
+	ListVets(w http.ResponseWriter, r *http.Request, params ListVetsParams)
+	// DeleteVet Delete a vet
+	// (DELETE /api/v1/vets/{vetId})
+	DeleteVet(w http.ResponseWriter, r *http.Request, vetId VetId)
+	// GetVet Get a vet
+	// (GET /api/v1/vets/{vetId})
+	GetVet(w http.ResponseWriter, r *http.Request, vetId VetId)
+	// UpdateVet Update a vet
+	// (PATCH /api/v1/vets/{vetId})
+	UpdateVet(w http.ResponseWriter, r *http.Request, vetId VetId)
 	// GetHealthz Liveness check
 	// (GET /healthz)
 	GetHealthz(w http.ResponseWriter, r *http.Request)
@@ -595,6 +745,48 @@ func (_ Unimplemented) ResetPassword(w http.ResponseWriter, r *http.Request) {
 // VerifyEmail Confirm an email address
 // (POST /api/v1/auth/verify-email)
 func (_ Unimplemented) VerifyEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListClinics List the caller's clinics
+// (GET /api/v1/clinics)
+func (_ Unimplemented) ListClinics(w http.ResponseWriter, r *http.Request, params ListClinicsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateClinic Save a clinic
+// (POST /api/v1/clinics)
+func (_ Unimplemented) CreateClinic(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteClinic Delete a clinic
+// (DELETE /api/v1/clinics/{clinicId})
+func (_ Unimplemented) DeleteClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetClinic Get a clinic
+// (GET /api/v1/clinics/{clinicId})
+func (_ Unimplemented) GetClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateClinic Update a clinic
+// (PATCH /api/v1/clinics/{clinicId})
+func (_ Unimplemented) UpdateClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListClinicVets List the vets of a clinic
+// (GET /api/v1/clinics/{clinicId}/vets)
+func (_ Unimplemented) ListClinicVets(w http.ResponseWriter, r *http.Request, clinicId ClinicId, params ListClinicVetsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateVet Save a vet at a clinic
+// (POST /api/v1/clinics/{clinicId}/vets)
+func (_ Unimplemented) CreateVet(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -667,6 +859,30 @@ func (_ Unimplemented) RemovePetMember(w http.ResponseWriter, r *http.Request, p
 // UpdatePetMember Change a member's role
 // (PATCH /api/v1/pets/{petId}/members/{userId})
 func (_ Unimplemented) UpdatePetMember(w http.ResponseWriter, r *http.Request, petId PetId, userId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListVets List all the caller's vets
+// (GET /api/v1/vets)
+func (_ Unimplemented) ListVets(w http.ResponseWriter, r *http.Request, params ListVetsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteVet Delete a vet
+// (DELETE /api/v1/vets/{vetId})
+func (_ Unimplemented) DeleteVet(w http.ResponseWriter, r *http.Request, vetId VetId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVet Get a vet
+// (GET /api/v1/vets/{vetId})
+func (_ Unimplemented) GetVet(w http.ResponseWriter, r *http.Request, vetId VetId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateVet Update a vet
+// (PATCH /api/v1/vets/{vetId})
+func (_ Unimplemented) UpdateVet(w http.ResponseWriter, r *http.Request, vetId VetId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -915,6 +1131,225 @@ func (siw *ServerInterfaceWrapper) VerifyEmail(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.VerifyEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListClinics operation middleware
+func (siw *ServerInterfaceWrapper) ListClinics(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListClinicsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListClinics(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateClinic operation middleware
+func (siw *ServerInterfaceWrapper) CreateClinic(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateClinic(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteClinic operation middleware
+func (siw *ServerInterfaceWrapper) DeleteClinic(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "clinicId" -------------
+	var clinicId ClinicId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "clinicId", chi.URLParam(r, "clinicId"), &clinicId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "clinicId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteClinic(w, r, clinicId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetClinic operation middleware
+func (siw *ServerInterfaceWrapper) GetClinic(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "clinicId" -------------
+	var clinicId ClinicId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "clinicId", chi.URLParam(r, "clinicId"), &clinicId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "clinicId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetClinic(w, r, clinicId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateClinic operation middleware
+func (siw *ServerInterfaceWrapper) UpdateClinic(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "clinicId" -------------
+	var clinicId ClinicId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "clinicId", chi.URLParam(r, "clinicId"), &clinicId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "clinicId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateClinic(w, r, clinicId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListClinicVets operation middleware
+func (siw *ServerInterfaceWrapper) ListClinicVets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "clinicId" -------------
+	var clinicId ClinicId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "clinicId", chi.URLParam(r, "clinicId"), &clinicId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "clinicId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListClinicVetsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListClinicVets(w, r, clinicId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateVet operation middleware
+func (siw *ServerInterfaceWrapper) CreateVet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "clinicId" -------------
+	var clinicId ClinicId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "clinicId", chi.URLParam(r, "clinicId"), &clinicId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "clinicId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateVet(w, r, clinicId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1284,6 +1719,130 @@ func (siw *ServerInterfaceWrapper) UpdatePetMember(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListVets operation middleware
+func (siw *ServerInterfaceWrapper) ListVets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListVetsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteVet operation middleware
+func (siw *ServerInterfaceWrapper) DeleteVet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "vetId" -------------
+	var vetId VetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "vetId", chi.URLParam(r, "vetId"), &vetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "vetId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteVet(w, r, vetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVet operation middleware
+func (siw *ServerInterfaceWrapper) GetVet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "vetId" -------------
+	var vetId VetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "vetId", chi.URLParam(r, "vetId"), &vetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "vetId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVet(w, r, vetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateVet operation middleware
+func (siw *ServerInterfaceWrapper) UpdateVet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "vetId" -------------
+	var vetId VetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "vetId", chi.URLParam(r, "vetId"), &vetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "vetId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateVet(w, r, vetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealthz operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthz(w http.ResponseWriter, r *http.Request) {
 
@@ -1459,6 +2018,39 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/v1/invites/{token}/accept", wrapper.AcceptInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/clinics", wrapper.ListClinics)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/clinics", wrapper.CreateClinic)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/clinics/{clinicId}", wrapper.DeleteClinic)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/clinics/{clinicId}", wrapper.GetClinic)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/api/v1/clinics/{clinicId}", wrapper.UpdateClinic)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/clinics/{clinicId}/vets", wrapper.ListClinicVets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/clinics/{clinicId}/vets", wrapper.CreateVet)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/vets", wrapper.ListVets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/vets/{vetId}", wrapper.DeleteVet)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/vets/{vetId}", wrapper.GetVet)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/api/v1/vets/{vetId}", wrapper.UpdateVet)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/v1/auth/verify-email", wrapper.VerifyEmail)
@@ -2096,6 +2688,589 @@ type VerifyEmail500ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response VerifyEmail500ApplicationProblemPlusJSONResponse) VisitVerifyEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinicsRequestObject struct {
+	Params ListClinicsParams
+}
+
+type ListClinicsResponseObject interface {
+	VisitListClinicsResponse(w http.ResponseWriter) error
+}
+
+type ListClinics200JSONResponse ClinicList
+
+func (response ListClinics200JSONResponse) VisitListClinicsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinics400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListClinics400ApplicationProblemPlusJSONResponse) VisitListClinicsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinics401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListClinics401ApplicationProblemPlusJSONResponse) VisitListClinicsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinics500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListClinics500ApplicationProblemPlusJSONResponse) VisitListClinicsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateClinicRequestObject struct {
+	Body *CreateClinicJSONRequestBody
+}
+
+type CreateClinicResponseObject interface {
+	VisitCreateClinicResponse(w http.ResponseWriter) error
+}
+
+type CreateClinic201JSONResponse Clinic
+
+func (response CreateClinic201JSONResponse) VisitCreateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateClinic400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateClinic400ApplicationProblemPlusJSONResponse) VisitCreateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateClinic401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateClinic401ApplicationProblemPlusJSONResponse) VisitCreateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateClinic422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateClinic422ApplicationProblemPlusJSONResponse) VisitCreateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateClinic500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response CreateClinic500ApplicationProblemPlusJSONResponse) VisitCreateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteClinicRequestObject struct {
+	ClinicId ClinicId `json:"clinicId"`
+}
+
+type DeleteClinicResponseObject interface {
+	VisitDeleteClinicResponse(w http.ResponseWriter) error
+}
+
+type DeleteClinic204Response struct {
+}
+
+func (response DeleteClinic204Response) VisitDeleteClinicResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteClinic401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteClinic401ApplicationProblemPlusJSONResponse) VisitDeleteClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteClinic404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteClinic404ApplicationProblemPlusJSONResponse) VisitDeleteClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteClinic500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteClinic500ApplicationProblemPlusJSONResponse) VisitDeleteClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetClinicRequestObject struct {
+	ClinicId ClinicId `json:"clinicId"`
+}
+
+type GetClinicResponseObject interface {
+	VisitGetClinicResponse(w http.ResponseWriter) error
+}
+
+type GetClinic200JSONResponse Clinic
+
+func (response GetClinic200JSONResponse) VisitGetClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetClinic401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetClinic401ApplicationProblemPlusJSONResponse) VisitGetClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetClinic404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetClinic404ApplicationProblemPlusJSONResponse) VisitGetClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetClinic500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response GetClinic500ApplicationProblemPlusJSONResponse) VisitGetClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateClinicRequestObject struct {
+	ClinicId ClinicId `json:"clinicId"`
+	Body     *UpdateClinicJSONRequestBody
+}
+
+type UpdateClinicResponseObject interface {
+	VisitUpdateClinicResponse(w http.ResponseWriter) error
+}
+
+type UpdateClinic200JSONResponse Clinic
+
+func (response UpdateClinic200JSONResponse) VisitUpdateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateClinic400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateClinic400ApplicationProblemPlusJSONResponse) VisitUpdateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateClinic401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateClinic401ApplicationProblemPlusJSONResponse) VisitUpdateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateClinic404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateClinic404ApplicationProblemPlusJSONResponse) VisitUpdateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateClinic422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateClinic422ApplicationProblemPlusJSONResponse) VisitUpdateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateClinic500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateClinic500ApplicationProblemPlusJSONResponse) VisitUpdateClinicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinicVetsRequestObject struct {
+	ClinicId ClinicId `json:"clinicId"`
+	Params   ListClinicVetsParams
+}
+
+type ListClinicVetsResponseObject interface {
+	VisitListClinicVetsResponse(w http.ResponseWriter) error
+}
+
+type ListClinicVets200JSONResponse VetList
+
+func (response ListClinicVets200JSONResponse) VisitListClinicVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinicVets400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListClinicVets400ApplicationProblemPlusJSONResponse) VisitListClinicVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinicVets401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListClinicVets401ApplicationProblemPlusJSONResponse) VisitListClinicVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinicVets404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListClinicVets404ApplicationProblemPlusJSONResponse) VisitListClinicVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListClinicVets500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListClinicVets500ApplicationProblemPlusJSONResponse) VisitListClinicVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVetRequestObject struct {
+	ClinicId ClinicId `json:"clinicId"`
+	Body     *CreateVetJSONRequestBody
+}
+
+type CreateVetResponseObject interface {
+	VisitCreateVetResponse(w http.ResponseWriter) error
+}
+
+type CreateVet201JSONResponse Vet
+
+func (response CreateVet201JSONResponse) VisitCreateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVet400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVet400ApplicationProblemPlusJSONResponse) VisitCreateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVet401ApplicationProblemPlusJSONResponse) VisitCreateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVet404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVet404ApplicationProblemPlusJSONResponse) VisitCreateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVet422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVet422ApplicationProblemPlusJSONResponse) VisitCreateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVet500ApplicationProblemPlusJSONResponse) VisitCreateVetResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
@@ -3239,6 +4414,313 @@ func (response UpdatePetMember500ApplicationProblemPlusJSONResponse) VisitUpdate
 	return err
 }
 
+type ListVetsRequestObject struct {
+	Params ListVetsParams
+}
+
+type ListVetsResponseObject interface {
+	VisitListVetsResponse(w http.ResponseWriter) error
+}
+
+type ListVets200JSONResponse VetList
+
+func (response ListVets200JSONResponse) VisitListVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVets400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListVets400ApplicationProblemPlusJSONResponse) VisitListVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVets401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListVets401ApplicationProblemPlusJSONResponse) VisitListVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVets500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListVets500ApplicationProblemPlusJSONResponse) VisitListVetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVetRequestObject struct {
+	VetId VetId `json:"vetId"`
+}
+
+type DeleteVetResponseObject interface {
+	VisitDeleteVetResponse(w http.ResponseWriter) error
+}
+
+type DeleteVet204Response struct {
+}
+
+func (response DeleteVet204Response) VisitDeleteVetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteVet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteVet401ApplicationProblemPlusJSONResponse) VisitDeleteVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVet404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteVet404ApplicationProblemPlusJSONResponse) VisitDeleteVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteVet500ApplicationProblemPlusJSONResponse) VisitDeleteVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVetRequestObject struct {
+	VetId VetId `json:"vetId"`
+}
+
+type GetVetResponseObject interface {
+	VisitGetVetResponse(w http.ResponseWriter) error
+}
+
+type GetVet200JSONResponse Vet
+
+func (response GetVet200JSONResponse) VisitGetVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetVet401ApplicationProblemPlusJSONResponse) VisitGetVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVet404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetVet404ApplicationProblemPlusJSONResponse) VisitGetVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response GetVet500ApplicationProblemPlusJSONResponse) VisitGetVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVetRequestObject struct {
+	VetId VetId `json:"vetId"`
+	Body  *UpdateVetJSONRequestBody
+}
+
+type UpdateVetResponseObject interface {
+	VisitUpdateVetResponse(w http.ResponseWriter) error
+}
+
+type UpdateVet200JSONResponse Vet
+
+func (response UpdateVet200JSONResponse) VisitUpdateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVet400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVet400ApplicationProblemPlusJSONResponse) VisitUpdateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVet401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVet401ApplicationProblemPlusJSONResponse) VisitUpdateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVet404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVet404ApplicationProblemPlusJSONResponse) VisitUpdateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVet422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVet422ApplicationProblemPlusJSONResponse) VisitUpdateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVet500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVet500ApplicationProblemPlusJSONResponse) VisitUpdateVetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHealthzRequestObject struct {
 }
 
@@ -3286,6 +4768,27 @@ type StrictServerInterface interface {
 	// VerifyEmail Confirm an email address
 	// (POST /api/v1/auth/verify-email)
 	VerifyEmail(ctx context.Context, request VerifyEmailRequestObject) (VerifyEmailResponseObject, error)
+	// ListClinics List the caller's clinics
+	// (GET /api/v1/clinics)
+	ListClinics(ctx context.Context, request ListClinicsRequestObject) (ListClinicsResponseObject, error)
+	// CreateClinic Save a clinic
+	// (POST /api/v1/clinics)
+	CreateClinic(ctx context.Context, request CreateClinicRequestObject) (CreateClinicResponseObject, error)
+	// DeleteClinic Delete a clinic
+	// (DELETE /api/v1/clinics/{clinicId})
+	DeleteClinic(ctx context.Context, request DeleteClinicRequestObject) (DeleteClinicResponseObject, error)
+	// GetClinic Get a clinic
+	// (GET /api/v1/clinics/{clinicId})
+	GetClinic(ctx context.Context, request GetClinicRequestObject) (GetClinicResponseObject, error)
+	// UpdateClinic Update a clinic
+	// (PATCH /api/v1/clinics/{clinicId})
+	UpdateClinic(ctx context.Context, request UpdateClinicRequestObject) (UpdateClinicResponseObject, error)
+	// ListClinicVets List the vets of a clinic
+	// (GET /api/v1/clinics/{clinicId}/vets)
+	ListClinicVets(ctx context.Context, request ListClinicVetsRequestObject) (ListClinicVetsResponseObject, error)
+	// CreateVet Save a vet at a clinic
+	// (POST /api/v1/clinics/{clinicId}/vets)
+	CreateVet(ctx context.Context, request CreateVetRequestObject) (CreateVetResponseObject, error)
 	// AcceptInvite Accept an invite
 	// (POST /api/v1/invites/{token}/accept)
 	AcceptInvite(ctx context.Context, request AcceptInviteRequestObject) (AcceptInviteResponseObject, error)
@@ -3322,6 +4825,18 @@ type StrictServerInterface interface {
 	// UpdatePetMember Change a member's role
 	// (PATCH /api/v1/pets/{petId}/members/{userId})
 	UpdatePetMember(ctx context.Context, request UpdatePetMemberRequestObject) (UpdatePetMemberResponseObject, error)
+	// ListVets List all the caller's vets
+	// (GET /api/v1/vets)
+	ListVets(ctx context.Context, request ListVetsRequestObject) (ListVetsResponseObject, error)
+	// DeleteVet Delete a vet
+	// (DELETE /api/v1/vets/{vetId})
+	DeleteVet(ctx context.Context, request DeleteVetRequestObject) (DeleteVetResponseObject, error)
+	// GetVet Get a vet
+	// (GET /api/v1/vets/{vetId})
+	GetVet(ctx context.Context, request GetVetRequestObject) (GetVetResponseObject, error)
+	// UpdateVet Update a vet
+	// (PATCH /api/v1/vets/{vetId})
+	UpdateVet(ctx context.Context, request UpdateVetRequestObject) (UpdateVetResponseObject, error)
 	// GetHealthz Liveness check
 	// (GET /healthz)
 	GetHealthz(ctx context.Context, request GetHealthzRequestObject) (GetHealthzResponseObject, error)
@@ -3604,6 +5119,208 @@ func (sh *strictHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(VerifyEmailResponseObject); ok {
 		if err := validResponse.VisitVerifyEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListClinics operation middleware
+func (sh *strictHandler) ListClinics(w http.ResponseWriter, r *http.Request, params ListClinicsParams) {
+	var request ListClinicsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListClinics(ctx, request.(ListClinicsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListClinics")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListClinicsResponseObject); ok {
+		if err := validResponse.VisitListClinicsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateClinic operation middleware
+func (sh *strictHandler) CreateClinic(w http.ResponseWriter, r *http.Request) {
+	var request CreateClinicRequestObject
+
+	var body CreateClinicJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateClinic(ctx, request.(CreateClinicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateClinic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateClinicResponseObject); ok {
+		if err := validResponse.VisitCreateClinicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteClinic operation middleware
+func (sh *strictHandler) DeleteClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
+	var request DeleteClinicRequestObject
+
+	request.ClinicId = clinicId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteClinic(ctx, request.(DeleteClinicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteClinic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteClinicResponseObject); ok {
+		if err := validResponse.VisitDeleteClinicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetClinic operation middleware
+func (sh *strictHandler) GetClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
+	var request GetClinicRequestObject
+
+	request.ClinicId = clinicId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetClinic(ctx, request.(GetClinicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetClinic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetClinicResponseObject); ok {
+		if err := validResponse.VisitGetClinicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateClinic operation middleware
+func (sh *strictHandler) UpdateClinic(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
+	var request UpdateClinicRequestObject
+
+	request.ClinicId = clinicId
+
+	var body UpdateClinicJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateClinic(ctx, request.(UpdateClinicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateClinic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateClinicResponseObject); ok {
+		if err := validResponse.VisitUpdateClinicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListClinicVets operation middleware
+func (sh *strictHandler) ListClinicVets(w http.ResponseWriter, r *http.Request, clinicId ClinicId, params ListClinicVetsParams) {
+	var request ListClinicVetsRequestObject
+
+	request.ClinicId = clinicId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListClinicVets(ctx, request.(ListClinicVetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListClinicVets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListClinicVetsResponseObject); ok {
+		if err := validResponse.VisitListClinicVetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateVet operation middleware
+func (sh *strictHandler) CreateVet(w http.ResponseWriter, r *http.Request, clinicId ClinicId) {
+	var request CreateVetRequestObject
+
+	request.ClinicId = clinicId
+
+	var body CreateVetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateVet(ctx, request.(CreateVetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateVet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateVetResponseObject); ok {
+		if err := validResponse.VisitCreateVetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -3952,6 +5669,117 @@ func (sh *strictHandler) UpdatePetMember(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// ListVets operation middleware
+func (sh *strictHandler) ListVets(w http.ResponseWriter, r *http.Request, params ListVetsParams) {
+	var request ListVetsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListVets(ctx, request.(ListVetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVetsResponseObject); ok {
+		if err := validResponse.VisitListVetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteVet operation middleware
+func (sh *strictHandler) DeleteVet(w http.ResponseWriter, r *http.Request, vetId VetId) {
+	var request DeleteVetRequestObject
+
+	request.VetId = vetId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteVet(ctx, request.(DeleteVetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteVet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteVetResponseObject); ok {
+		if err := validResponse.VisitDeleteVetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVet operation middleware
+func (sh *strictHandler) GetVet(w http.ResponseWriter, r *http.Request, vetId VetId) {
+	var request GetVetRequestObject
+
+	request.VetId = vetId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVet(ctx, request.(GetVetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVetResponseObject); ok {
+		if err := validResponse.VisitGetVetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateVet operation middleware
+func (sh *strictHandler) UpdateVet(w http.ResponseWriter, r *http.Request, vetId VetId) {
+	var request UpdateVetRequestObject
+
+	request.VetId = vetId
+
+	var body UpdateVetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateVet(ctx, request.(UpdateVetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateVet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateVetResponseObject); ok {
+		if err := validResponse.VisitUpdateVetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealthz operation middleware
 func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 	var request GetHealthzRequestObject
@@ -3981,97 +5809,109 @@ func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"cjO8C3Dz6eb/AwAA//8=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

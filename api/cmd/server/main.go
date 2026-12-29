@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/labajkrystian/pet-in-vet/api/internal/auth"
+	"github.com/labajkrystian/pet-in-vet/api/internal/clinics"
 	"github.com/labajkrystian/pet-in-vet/api/internal/config"
 	"github.com/labajkrystian/pet-in-vet/api/internal/db"
 	"github.com/labajkrystian/pet-in-vet/api/internal/httpserver"
@@ -70,9 +71,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	membersHandler := pets.NewMemberHandler(pets.NewMemberService(petsSvc, petsStore,
 		pets.WithMailer(sender, cfg.AppBaseURL), pets.WithLogger(logger)), tokens)
 
+	clinicsHandler := clinics.NewHandler(clinics.NewService(clinics.NewPgStore(pool)), tokens)
+
 	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes), httpserver.WithRoutes(membersHandler.Routes)),
+		Addr: cfg.HTTPAddr,
+		Handler: httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes),
+			httpserver.WithRoutes(membersHandler.Routes), httpserver.WithRoutes(clinicsHandler.Routes)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
