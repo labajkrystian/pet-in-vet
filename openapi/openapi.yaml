@@ -33,6 +33,8 @@ tags:
     description: Pets and who may see them. A pet belongs to its members, not to one account.
   - name: clinics
     description: The caller's saved clinics and vets. Each user sees only their own (BR-14).
+  - name: sharing
+    description: Share a pet with other people through members, roles and email invites.
 paths:
   /api/v1/auth/register:
     post:
@@ -237,6 +239,156 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/members:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: listPetMembers
+      summary: List the members of a pet
+      description: Any member can see who shares the pet. Non-members get 404. The whole list is returned in one page.
+      tags: [sharing]
+      responses:
+        '200':
+          description: The members.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: invitePetMember
+      summary: Invite a person to a pet by email
+      description: |
+        Owners only. Emails the person a link that is valid for 7 days. A new invite for the same email replaces
+        the earlier pending one. Inviting someone who is already a member returns 409.
+      tags: [sharing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InviteCreate' }
+      responses:
+        '201':
+          description: The invite was created and emailed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invite' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      operationId: updatePetMember
+      summary: Change a member's role
+      description: |
+        Owners only. Demoting the last owner returns 409: hand ownership to another member first.
+      tags: [sharing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MemberUpdate' }
+      responses:
+        '200':
+          description: The updated member.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: removePetMember
+      summary: Remove a member or leave a pet
+      description: |
+        Owners can remove any member. Any member can remove themselves (leave). The last owner cannot be
+        removed or leave: the call returns 409 until ownership is handed to another member.
+      tags: [sharing]
+      responses:
+        '204':
+          description: The member was removed.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/invites:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: listPetInvites
+      summary: List pending invites of a pet
+      description: Owners only. Accepted, revoked and expired invites are left out.
+      tags: [sharing]
+      responses:
+        '200':
+          description: The pending invites.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/invites/{inviteId}:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - name: inviteId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: revokePetInvite
+      summary: Revoke a pending invite
+      description: Owners only. A revoked invite can no longer be accepted.
+      tags: [sharing]
+      responses:
+        '204':
+          description: The invite is revoked.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/invites/{token}/accept:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema: { type: string, maxLength: 256 }
+    post:
+      operationId: acceptInvite
+      summary: Accept an invite
+      description: |
+        The caller must be logged in with the account whose email the invite was sent to. The caller becomes a
+        member with the invited role and gets the pet back. An unknown token, or one for another email, returns
+        404. An expired, revoked or already used invite returns 410. A caller who is already a member gets 409.
+      tags: [sharing]
+      responses:
+        '200':
+          description: The pet the caller joined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '410': { $ref: '#/components/responses/Gone' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/clinics:
     get:
@@ -698,6 +850,51 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Pet' }
         page: { $ref: '#/components/schemas/PageInfo' }
+    Member:
+      type: object
+      required: [userId, email, displayName, role, createdAt]
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        displayName: { type: string }
+        role: { $ref: '#/components/schemas/PetRole' }
+        createdAt: { type: string, format: date-time }
+    MemberList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Member' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    MemberUpdate:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/PetRole' }
+    InviteCreate:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        role: { $ref: '#/components/schemas/PetRole' }
+    Invite:
+      type: object
+      required: [id, email, role, expiresAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/PetRole' }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    InviteList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Invite' }
+        page: { $ref: '#/components/schemas/PageInfo' }
     Clinic:
       type: object
       required: [id, name, address, phone, email, createdBy, updatedBy, createdAt, updatedAt]
@@ -851,6 +1048,12 @@ components:
             $ref: '#/components/schemas/Problem'
     Conflict:
       description: The request conflicts with the current state of the resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Gone:
+      description: The invite has expired, was revoked or was already used.
       content:
         application/problem+json:
           schema:

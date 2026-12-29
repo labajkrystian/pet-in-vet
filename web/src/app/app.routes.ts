@@ -38,6 +38,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/pets/pets.routes').then((m) => m.PETS_ROUTES),
       },
       {
+        path: 'accept-invite',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('./features/pets/accept-invite.routes').then((m) => m.ACCEPT_INVITE_ROUTES),
+      },
+      {
         path: 'reminders',
         canActivate: [authGuard],
         loadChildren: () =>
