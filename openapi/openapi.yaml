@@ -35,6 +35,8 @@ tags:
     description: The caller's saved clinics and vets. Each user sees only their own (BR-14).
   - name: timeline
     description: A pet's merged history, newest first. Any member reads.
+  - name: vaccinations
+    description: A pet's vaccinations. Members read; owners and editors write.
   - name: visits
     description: A pet's vet visits and the treatments prescribed at them. Members read; owners and editors write.
   - name: sharing
@@ -597,8 +599,8 @@ paths:
       operationId: getPetTimeline
       summary: The pet's history timeline
       description: |
-        Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits;
-        vaccinations, weights and documents join it later. `type` keeps only those event types (comma-separated),
+        Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits and
+        vaccinations; weights and documents join it later. `type` keeps only those event types (comma-separated),
         `from` and `to` bound the event date (inclusive), `q` is a case-insensitive text search.
       tags: [timeline]
       parameters:
@@ -636,6 +638,105 @@ paths:
               schema: { $ref: '#/components/schemas/TimelineList' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/vaccinations:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: listVaccinations
+      summary: List a pet's vaccinations
+      description: Any member can read. Newest `givenOn` first, ties by id descending. Non-members get 404.
+      tags: [vaccinations]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of vaccinations.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VaccinationList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createVaccination
+      summary: Record a vaccination
+      description: |
+        Owners and editors only; viewers get 403, non-members 404. `visitId` must be a visit of the same pet, else 422.
+        `nextDueOn` cannot be before `givenOn`.
+      tags: [vaccinations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VaccinationCreate' }
+      responses:
+        '201':
+          description: The vaccination was recorded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vaccination' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/vaccinations/{vaccinationId}:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - $ref: '#/components/parameters/VaccinationId'
+    get:
+      operationId: getVaccination
+      summary: Get a vaccination
+      description: Any member can read. A vaccination of another pet, or a non-member caller, gets 404.
+      tags: [vaccinations]
+      responses:
+        '200':
+          description: The vaccination.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vaccination' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateVaccination
+      summary: Update a vaccination
+      description: |
+        Owners and editors only. Omitted fields stay as they are; an empty string clears `batchNumber` and `null`
+        clears `visitId` or `nextDueOn`.
+      tags: [vaccinations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VaccinationUpdate' }
+      responses:
+        '200':
+          description: The updated vaccination.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vaccination' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: deleteVaccination
+      summary: Delete a vaccination
+      description: Hard deletes the vaccination (BR-13). Owners and editors only.
+      tags: [vaccinations]
+      responses:
+        '204':
+          description: The vaccination is deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/pets/{petId}/visits:
@@ -949,6 +1050,11 @@ components:
       schema: { type: string, format: uuid }
     VetId:
       name: vetId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    VaccinationId:
+      name: vaccinationId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -1297,7 +1403,7 @@ components:
             - { type: 'null' }
     TimelineItemType:
       type: string
-      enum: [visit]
+      enum: [visit, vaccination]
     TimelineItem:
       type: object
       required: [id, type, occurredOn, title, createdBy]
@@ -1305,8 +1411,8 @@ components:
         id: { description: ID of the underlying record., type: string, format: uuid }
         type: { $ref: '#/components/schemas/TimelineItemType' }
         occurredOn: { type: string, format: date }
-        title: { description: 'Short label; for a visit its reason, or else its type.', type: string }
-        summary: { description: Longer text such as the diagnosis., type: string }
+        title: { description: 'Short label; for a visit its reason, or else its type; for a vaccination the vaccine.', type: string }
+        summary: { description: 'Longer text such as the diagnosis; for a vaccination "Next due YYYY-MM-DD".', type: string }
         visitType: { $ref: '#/components/schemas/VisitType' }
         createdBy: { description: Who logged the entry (BR-12)., type: string, format: uuid }
     TimelineList:
@@ -1316,6 +1422,52 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/TimelineItem' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    Vaccination:
+      type: object
+      required: [id, petId, vaccine, givenOn, batchNumber, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        petId: { type: string, format: uuid }
+        visitId: { description: The visit it was given at, if any., type: string, format: uuid }
+        vaccine: { type: string }
+        givenOn: { type: string, format: date }
+        batchNumber: { type: string }
+        nextDueOn: { type: string, format: date }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    VaccinationCreate:
+      type: object
+      required: [vaccine, givenOn]
+      properties:
+        visitId: { type: string, format: uuid }
+        vaccine: { type: string, maxLength: 200 }
+        givenOn: { type: string, format: date }
+        batchNumber: { type: string, maxLength: 100 }
+        nextDueOn: { type: string, format: date }
+    VaccinationUpdate:
+      type: object
+      properties:
+        visitId:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: 'null' }
+        vaccine: { type: string, maxLength: 200 }
+        givenOn: { type: string, format: date }
+        batchNumber: { type: string, maxLength: 100 }
+        nextDueOn:
+          oneOf:
+            - { type: string, format: date }
+            - { type: 'null' }
+    VaccinationList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Vaccination' }
         page: { $ref: '#/components/schemas/PageInfo' }
     VisitList:
       type: object

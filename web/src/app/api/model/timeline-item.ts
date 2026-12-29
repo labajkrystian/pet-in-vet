@@ -19,11 +19,11 @@ export interface TimelineItem {
     type: TimelineItemType;
     occurredOn: string;
     /**
-     * Short label; for a visit its reason, or else its type.
+     * Short label; for a visit its reason, or else its type; for a vaccination the vaccine.
      */
     title: string;
     /**
-     * Longer text such as the diagnosis.
+     * Longer text such as the diagnosis; for a vaccination \"Next due YYYY-MM-DD\".
      */
     summary?: string;
     visitType?: VisitType;
