@@ -47,6 +47,9 @@ type Querier interface {
 	ListPendingPetInvites(ctx context.Context, arg ListPendingPetInvitesParams) ([]PetInvite, error)
 	ListPetMembers(ctx context.Context, petID uuid.UUID) ([]ListPetMembersRow, error)
 	ListPetsForMember(ctx context.Context, arg ListPetsForMemberParams) ([]ListPetsForMemberRow, error)
+	// The visit part of a pet's timeline. Uses visits_pet_idx (pet_id, visited_on DESC, id DESC). The search text is
+	// matched with ILIKE; the caller escapes the LIKE wildcards in it.
+	ListTimelineVisits(ctx context.Context, arg ListTimelineVisitsParams) ([]ListTimelineVisitsRow, error)
 	ListTreatmentsForVisit(ctx context.Context, arg ListTreatmentsForVisitParams) ([]Treatment, error)
 	ListVetsForOwner(ctx context.Context, arg ListVetsForOwnerParams) ([]Vet, error)
 	ListVisitsForPet(ctx context.Context, arg ListVisitsForPetParams) ([]Visit, error)

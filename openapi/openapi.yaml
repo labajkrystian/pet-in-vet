@@ -33,6 +33,8 @@ tags:
     description: Pets and who may see them. A pet belongs to its members, not to one account.
   - name: clinics
     description: The caller's saved clinics and vets. Each user sees only their own (BR-14).
+  - name: timeline
+    description: A pet's merged history, newest first. Any member reads.
   - name: visits
     description: A pet's vet visits and the treatments prescribed at them. Members read; owners and editors write.
   - name: sharing
@@ -585,6 +587,54 @@ paths:
       responses:
         '204':
           description: The vet is deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/timeline:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: getPetTimeline
+      summary: The pet's history timeline
+      description: |
+        Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits;
+        vaccinations, weights and documents join it later. `type` keeps only those event types (comma-separated),
+        `from` and `to` bound the event date (inclusive), `q` is a case-insensitive text search.
+      tags: [timeline]
+      parameters:
+        - name: type
+          in: query
+          description: Event types to keep. Omit for all types.
+          required: false
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/TimelineItemType' }
+        - name: from
+          in: query
+          description: Earliest event date, inclusive.
+          required: false
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Latest event date, inclusive.
+          required: false
+          schema: { type: string, format: date }
+        - name: q
+          in: query
+          description: Text to look for in the event's text fields (at most 100 characters).
+          required: false
+          schema: { type: string, maxLength: 100 }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of timeline items.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TimelineList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1245,6 +1295,28 @@ components:
           oneOf:
             - { type: string, format: date }
             - { type: 'null' }
+    TimelineItemType:
+      type: string
+      enum: [visit]
+    TimelineItem:
+      type: object
+      required: [id, type, occurredOn, title, createdBy]
+      properties:
+        id: { description: ID of the underlying record., type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TimelineItemType' }
+        occurredOn: { type: string, format: date }
+        title: { description: 'Short label; for a visit its reason, or else its type.', type: string }
+        summary: { description: Longer text such as the diagnosis., type: string }
+        visitType: { $ref: '#/components/schemas/VisitType' }
+        createdBy: { description: Who logged the entry (BR-12)., type: string, format: uuid }
+    TimelineList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TimelineItem' }
+        page: { $ref: '#/components/schemas/PageInfo' }
     VisitList:
       type: object
       required: [items, page]

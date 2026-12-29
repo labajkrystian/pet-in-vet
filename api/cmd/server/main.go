@@ -22,6 +22,7 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/mail"
 	"github.com/labajkrystian/pet-in-vet/api/internal/pets"
 	"github.com/labajkrystian/pet-in-vet/api/internal/repository"
+	"github.com/labajkrystian/pet-in-vet/api/internal/timeline"
 	"github.com/labajkrystian/pet-in-vet/api/internal/visits"
 )
 
@@ -76,11 +77,13 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 
 	visitsHandler := visits.NewHandler(visits.NewService(visits.NewPgStore(pool)), petsSvc, tokens)
 
+	timelineHandler := timeline.NewHandler(timeline.NewService(timeline.NewPgStore(pool)), petsSvc, tokens)
+
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes),
 			httpserver.WithRoutes(membersHandler.Routes), httpserver.WithRoutes(clinicsHandler.Routes),
-			httpserver.WithRoutes(visitsHandler.Routes)),
+			httpserver.WithRoutes(visitsHandler.Routes), httpserver.WithRoutes(timelineHandler.Routes)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
