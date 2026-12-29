@@ -140,7 +140,7 @@ func (s *Service) UploadURL(petID uuid.UUID, u Upload) (uuid.UUID, storage.Signe
 
 // Confirm checks the uploaded object and stores the metadata.
 func (s *Service) Confirm(ctx context.Context, userID, petID uuid.UUID, c Confirm) (Document, error) {
-	errs := c.Upload.validate()
+	errs := c.validate()
 	if !kinds[c.Kind] {
 		errs = append(errs, FieldError{"kind", "must be invoice, lab, imaging or other"})
 	}
