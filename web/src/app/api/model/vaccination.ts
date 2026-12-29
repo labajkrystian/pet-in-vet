@@ -13,7 +13,7 @@ export interface Vaccination {
     id: string;
     petId: string;
     /**
-     * The visit it was given at
+     * The visit it was given at (optional).
      */
     visitId?: string;
     vaccine: string;

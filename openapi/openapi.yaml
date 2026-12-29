@@ -1429,7 +1429,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         petId: { type: string, format: uuid }
-        visitId: { description: The visit it was given at, if any., type: string, format: uuid }
+        visitId: { description: The visit it was given at (optional)., type: string, format: uuid }
         vaccine: { type: string }
         givenOn: { type: string, format: date }
         batchNumber: { type: string }
