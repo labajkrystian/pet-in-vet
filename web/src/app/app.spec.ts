@@ -16,7 +16,10 @@ function fakeSession(authenticated: boolean) {
 }
 
 function wideScreen() {
-  return { provide: BreakpointObserver, useValue: { observe: () => of({ matches: false, breakpoints: {} }) } };
+  return {
+    provide: BreakpointObserver,
+    useValue: { observe: () => of({ matches: false, breakpoints: {} }) },
+  };
 }
 
 async function renderAppAt(url: string, authenticated = true) {
@@ -31,7 +34,9 @@ describe('App routing', () => {
   it('shows the public landing page at the empty path, outside the shell and without a guard', async () => {
     const { router } = await renderAppAt('/', false);
     expect(router.url).toBe('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /historia zdrowia/i })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /historia zdrowia/i }),
+    ).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(screen.getAllByRole('link', { name: /otwórz/i })[0].getAttribute('href')).toBe('/pets');
   });
@@ -66,13 +71,13 @@ describe('App routing', () => {
     expect(screen.getByRole('link', { name: 'Go to my pets' }).getAttribute('href')).toBe('/pets');
   });
 
-  it('guards only the three app features, never the landing page', () => {
+  it('guards only the app features and the invite link, never the landing page', () => {
     const landing = routes.find((r) => r.path === '' && r.pathMatch === 'full');
     expect(landing?.canActivate).toBeUndefined();
     const shell = routes.find((r) => r.children);
     expect(shell?.canActivate).toBeUndefined();
     const features = (shell?.children ?? []).filter((r) => r.path && r.path !== '**');
-    expect(features.map((r) => r.path)).toEqual(['pets', 'reminders', 'account']);
+    expect(features.map((r) => r.path)).toEqual(['pets', 'accept-invite', 'reminders', 'account']);
     for (const route of features) {
       expect(route.canActivate?.length).toBe(1);
       expect(route.loadChildren).toBeTypeOf('function');

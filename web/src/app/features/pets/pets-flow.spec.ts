@@ -33,6 +33,28 @@ function pet(over: Partial<Pet> = {}): Pet {
   };
 }
 
+/** The profile page also loads the members panel (and, for owners, the pending invites). */
+async function flushMembers(http: HttpTestingController, owner = true): Promise<void> {
+  (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1/members'))).flush({
+    items: [
+      {
+        userId: 'u1',
+        email: 'ola@example.com',
+        displayName: 'Ola',
+        role: owner ? 'owner' : 'viewer',
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    ],
+    page: {},
+  });
+  if (owner) {
+    (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1/invites'))).flush({
+      items: [],
+      page: {},
+    });
+  }
+}
+
 describe('pets: create, edit, archive', () => {
   async function start(role: PetRole = PetRole.Owner) {
     const view = await render(App, {
@@ -73,12 +95,18 @@ describe('pets: create, edit, archive', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     const create = await vi.waitFor(() => http.expectOne('/api/v1/pets'));
     expect(create.request.method).toBe('POST');
-    expect(create.request.body).toMatchObject({ name: 'Rex', species: 'dog', breed: 'Beagle', sex: 'unknown' });
+    expect(create.request.body).toMatchObject({
+      name: 'Rex',
+      species: 'dog',
+      breed: 'Beagle',
+      sex: 'unknown',
+    });
     expect(create.request.body.birthOn).toBeUndefined();
     create.flush(pet({ breed: 'Beagle' }), { status: 201, statusText: 'Created' });
     await vi.waitFor(() => expect(router.url).toBe('/pets/p1'));
     (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1'))).flush(pet({ breed: 'Beagle' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Rex' })).toBeTruthy();
+    await flushMembers(http);
 
     // Edit.
     await userEvent.click(screen.getByRole('link', { name: 'Edit' }));
@@ -95,6 +123,7 @@ describe('pets: create, edit, archive', () => {
     await vi.waitFor(() => expect(router.url).toBe('/pets/p1'));
     (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1'))).flush(pet({ name: 'Max' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Max' })).toBeTruthy();
+    await flushMembers(http);
 
     // Archive (asks for confirmation first).
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
@@ -120,7 +149,10 @@ describe('pets: create, edit, archive', () => {
       http.expectOne((r) => r.url === '/api/v1/pets' && r.params.get('includeArchived') === 'true'),
     );
     again.flush({
-      items: [pet({ name: 'Rex' }), pet({ id: 'p2', name: 'Tom', archivedAt: '2026-02-01T00:00:00Z' })],
+      items: [
+        pet({ name: 'Rex' }),
+        pet({ id: 'p2', name: 'Tom', archivedAt: '2026-02-01T00:00:00Z' }),
+      ],
       page: {},
     });
     expect(await screen.findByText('Archived')).toBeTruthy();
@@ -134,8 +166,11 @@ describe('pets: create, edit, archive', () => {
       page: {},
     });
     await userEvent.click(await screen.findByRole('link', { name: /Rex/ }));
-    (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1'))).flush(pet({ role: PetRole.Viewer }));
+    (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1'))).flush(
+      pet({ role: PetRole.Viewer }),
+    );
     expect(await screen.findByRole('heading', { level: 1, name: 'Rex' })).toBeTruthy();
+    await flushMembers(http, false);
     expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
   });
