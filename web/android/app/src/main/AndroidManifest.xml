@@ -18,6 +18,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- App links: invite emails open /accept-invite in the app. Host is a placeholder until the
+                 domain exists (YOU-03); change it here, in ios App.entitlements and in public/.well-known. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.petinvet.app" android:pathPrefix="/accept-invite" />
+            </intent-filter>
         </activity>
 
         <provider

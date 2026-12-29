@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_APPLE_TEAM_ID.com.petinvet.app"],
+        "components": [{ "/": "/accept-invite", "?": { "token": "*" } }]
+      }
+    ]
+  }
+}
