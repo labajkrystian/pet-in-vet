@@ -84,3 +84,69 @@ func (q *Queries) ListTimelineVisits(ctx context.Context, arg ListTimelineVisits
 	}
 	return items, nil
 }
+
+const listTimelineWeights = `-- name: ListTimelineWeights :many
+SELECT id, measured_on, weight_grams, created_by FROM weight_entries
+WHERE pet_id = $1
+  AND ($2::date IS NULL OR measured_on >= $2::date)
+  AND ($3::date IS NULL OR measured_on <= $3::date)
+  AND ($4::text IS NULL
+       OR 'weight' ILIKE '%' || $4::text || '%'
+       OR weight_grams::text ILIKE '%' || $4::text || '%')
+  AND ($5::date IS NULL
+       OR (measured_on, id) < ($5::date, $6::uuid))
+ORDER BY measured_on DESC, id DESC
+LIMIT $7
+`
+
+type ListTimelineWeightsParams struct {
+	PetID    uuid.UUID
+	FromOn   *time.Time
+	ToOn     *time.Time
+	Search   pgtype.Text
+	AfterOn  *time.Time
+	AfterID  *uuid.UUID
+	RowLimit int32
+}
+
+type ListTimelineWeightsRow struct {
+	ID          uuid.UUID
+	MeasuredOn  time.Time
+	WeightGrams int32
+	CreatedBy   uuid.UUID
+}
+
+// The weight part of a pet's timeline. Uses weight_entries_pet_idx. A text search matches the word "weight" or the
+// gram value; the caller escapes the LIKE wildcards in it.
+func (q *Queries) ListTimelineWeights(ctx context.Context, arg ListTimelineWeightsParams) ([]ListTimelineWeightsRow, error) {
+	rows, err := q.db.Query(ctx, listTimelineWeights,
+		arg.PetID,
+		arg.FromOn,
+		arg.ToOn,
+		arg.Search,
+		arg.AfterOn,
+		arg.AfterID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTimelineWeightsRow{}
+	for rows.Next() {
+		var i ListTimelineWeightsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.MeasuredOn,
+			&i.WeightGrams,
+			&i.CreatedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

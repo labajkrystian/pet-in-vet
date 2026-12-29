@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,7 @@ const (
 	maxQueryLen  = 100
 	dateLayout   = "2006-01-02"
 	typeVisit    = "visit"
+	typeWeight   = "weight"
 )
 
 // Item is one event on the timeline.
@@ -42,7 +44,9 @@ type Item struct {
 	Title      string
 	Summary    string
 	VisitType  string
-	CreatedBy  uuid.UUID
+	// WeightGrams is set for weight items.
+	WeightGrams int32
+	CreatedBy   uuid.UUID
 }
 
 // Cursor is the keyset position after the last item of a page.
@@ -73,6 +77,7 @@ func (f Filter) wants(t string) bool {
 // Store reads the timeline sources.
 type Store interface {
 	Visits(ctx context.Context, petID uuid.UUID, f Filter, after *Cursor, limit int) ([]Item, error)
+	Weights(ctx context.Context, petID uuid.UUID, f Filter, after *Cursor, limit int) ([]Item, error)
 }
 
 // Service builds timeline pages.
@@ -91,6 +96,20 @@ func (s *Service) List(ctx context.Context, petID uuid.UUID, f Filter, after *Cu
 		}
 		items = append(items, v...)
 	}
+	if f.wants(typeWeight) {
+		w, err := s.store.Weights(ctx, petID, f, after, limit+1)
+		if err != nil {
+			return nil, nil, err
+		}
+		items = append(items, w...)
+	}
+	// Every source is already newest first; merge them by (date, id) descending (BR-79).
+	sort.SliceStable(items, func(i, j int) bool {
+		if !items[i].OccurredOn.Equal(items[j].OccurredOn) {
+			return items[i].OccurredOn.After(items[j].OccurredOn)
+		}
+		return items[i].ID.String() > items[j].ID.String()
+	})
 	var next *Cursor
 	if len(items) > limit {
 		items = items[:limit]
@@ -133,6 +152,30 @@ func (s *PgStore) Visits(ctx context.Context, petID uuid.UUID, f Filter, after *
 	return out, nil
 }
 
+// Weights lists the pet's weight entries that match the filter.
+func (s *PgStore) Weights(ctx context.Context, petID uuid.UUID, f Filter, after *Cursor, limit int) ([]Item, error) {
+	arg := repository.ListTimelineWeightsParams{PetID: petID, FromOn: f.From, ToOn: f.To, RowLimit: int32(limit)} //nolint:gosec // limit <= 101
+	if f.Query != "" {
+		arg.Search = pgtype.Text{String: likeEscaper.Replace(f.Query), Valid: true}
+	}
+	if after != nil {
+		arg.AfterOn = &after.On
+		arg.AfterID = &after.ID
+	}
+	rows, err := s.q.ListTimelineWeights(ctx, arg)
+	if err != nil {
+		return nil, fmt.Errorf("timeline: list weights: %w", err)
+	}
+	out := make([]Item, len(rows))
+	for i, r := range rows {
+		out[i] = Item{
+			ID: r.ID, Type: typeWeight, OccurredOn: r.MeasuredOn, Title: "Weight",
+			Summary: strconv.Itoa(int(r.WeightGrams)) + " g", WeightGrams: r.WeightGrams, CreatedBy: r.CreatedBy,
+		}
+	}
+	return out, nil
+}
+
 // Handler serves GET /api/v1/pets/{petId}/timeline.
 type Handler struct {
 	svc    *Service
@@ -171,8 +214,8 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	var f Filter
 	for _, v := range q["type"] {
 		for _, t := range strings.Split(v, ",") {
-			if t != typeVisit {
-				badRequest(w, "type must be one of: visit.")
+			if t != typeVisit && t != typeWeight {
+				badRequest(w, "type must be one of: visit, weight.")
 				return
 			}
 			f.Types = append(f.Types, t)
@@ -232,6 +275,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		if it.VisitType != "" {
 			vt := apigen.VisitType(it.VisitType)
 			a.VisitType = &vt
+		}
+		if it.Type == typeWeight {
+			g := it.WeightGrams
+			a.WeightGrams = &g
 		}
 		out.Items[i] = a
 	}

@@ -12,4 +12,6 @@ export * from './timeline.service';
 import { TimelineService } from './timeline.service';
 export * from './visits.service';
 import { VisitsService } from './visits.service';
-export const APIS = [AuthService, ClinicsService, PetsService, SharingService, SystemService, TimelineService, VisitsService];
+export * from './weights.service';
+import { WeightsService } from './weights.service';
+export const APIS = [AuthService, ClinicsService, PetsService, SharingService, SystemService, TimelineService, VisitsService, WeightsService];

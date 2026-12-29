@@ -195,7 +195,7 @@ func TestTimelineValidationAndAccess(t *testing.T) {
 	for name, q := range map[string]url.Values{
 		"bad limit":  {"limit": {"0"}},
 		"bad cursor": {"cursor": {"nope"}},
-		"bad type":   {"type": {"weight"}},
+		"bad type":   {"type": {"document"}},
 		"bad from":   {"from": {"yesterday"}},
 		"bad range":  {"from": {"2025-02-01"}, "to": {"2025-01-01"}},
 	} {
@@ -212,6 +212,58 @@ func TestTimelineValidationAndAccess(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, st)
 	st, _, _ = e.get(t, "", petID, nil)
 	assert.Equal(t, http.StatusUnauthorized, st)
+}
+
+func (e *env) weight(t *testing.T, u user, petID, on string, grams int) string {
+	t.Helper()
+	var id string
+	require.NoError(t, e.pool.QueryRow(context.Background(),
+		`INSERT INTO weight_entries (pet_id, measured_on, weight_grams, created_by, updated_by) VALUES ($1, $2, $3, $4, $4) RETURNING id::text`,
+		petID, on, grams, u.id).Scan(&id))
+	return id
+}
+
+func TestTimelineIncludesWeights(t *testing.T) {
+	e := newEnv(t)
+	alice := e.newUser(t)
+	petID := e.pet(t, alice, "", user{})
+	v1 := e.visit(t, alice, petID, "2025-01-10", "check-up", "Annual", "")
+	w1 := e.weight(t, alice, petID, "2025-02-10", 4250)
+	v2 := e.visit(t, alice, petID, "2025-03-10", "illness", "Cough", "")
+	w2 := e.weight(t, alice, petID, "2025-01-05", 4100)
+	other := e.pet(t, alice, "", user{})
+	e.weight(t, alice, other, "2025-06-01", 9999)
+
+	// visits and weights are merged, newest first
+	st, body, _ := e.get(t, alice.token, petID, nil)
+	require.Equal(t, http.StatusOK, st)
+	assert.Equal(t, []string{v2, w1, v1, w2}, ids(body))
+	item := body["items"].([]any)[1].(map[string]any)
+	assert.Equal(t, "weight", item["type"])
+	assert.Equal(t, "2025-02-10", item["occurredOn"])
+	assert.EqualValues(t, 4250, item["weightGrams"])
+	assert.Equal(t, alice.id.String(), item["createdBy"])
+
+	// type filter
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"type": {"weight"}})
+	assert.Equal(t, []string{w1, w2}, ids(body))
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"type": {"visit"}})
+	assert.Equal(t, []string{v2, v1}, ids(body))
+
+	// date range
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"from": {"2025-01-20"}, "to": {"2025-02-28"}})
+	assert.Equal(t, []string{w1}, ids(body))
+
+	// text search matches the gram value
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"q": {"4250"}})
+	assert.Equal(t, []string{w1}, ids(body))
+
+	// paging across both sources
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"limit": {"3"}})
+	assert.Equal(t, []string{v2, w1, v1}, ids(body))
+	next := body["page"].(map[string]any)["nextCursor"].(string)
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"limit": {"3"}, "cursor": {next}})
+	assert.Equal(t, []string{w2}, ids(body))
 }
 
 func TestVisitsIndexExists(t *testing.T) {

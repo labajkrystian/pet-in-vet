@@ -41,3 +41,7 @@ export * from './visit-create';
 export * from './visit-list';
 export * from './visit-type';
 export * from './visit-update';
+export * from './weight-entry';
+export * from './weight-entry-create';
+export * from './weight-entry-list';
+export * from './weight-entry-update';

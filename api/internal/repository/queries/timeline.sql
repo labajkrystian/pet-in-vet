@@ -14,3 +14,18 @@ WHERE pet_id = @pet_id
        OR (visited_on, id) < (sqlc.narg('after_on')::date, sqlc.narg('after_id')::uuid))
 ORDER BY visited_on DESC, id DESC
 LIMIT @row_limit;
+
+-- name: ListTimelineWeights :many
+-- The weight part of a pet's timeline. Uses weight_entries_pet_idx. A text search matches the word "weight" or the
+-- gram value; the caller escapes the LIKE wildcards in it.
+SELECT id, measured_on, weight_grams, created_by FROM weight_entries
+WHERE pet_id = @pet_id
+  AND (sqlc.narg('from_on')::date IS NULL OR measured_on >= sqlc.narg('from_on')::date)
+  AND (sqlc.narg('to_on')::date IS NULL OR measured_on <= sqlc.narg('to_on')::date)
+  AND (sqlc.narg('search')::text IS NULL
+       OR 'weight' ILIKE '%' || sqlc.narg('search')::text || '%'
+       OR weight_grams::text ILIKE '%' || sqlc.narg('search')::text || '%')
+  AND (sqlc.narg('after_on')::date IS NULL
+       OR (measured_on, id) < (sqlc.narg('after_on')::date, sqlc.narg('after_id')::uuid))
+ORDER BY measured_on DESC, id DESC
+LIMIT @row_limit;
