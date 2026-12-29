@@ -374,14 +374,16 @@ func (s *Service) validateVisit(ctx context.Context, userID uuid.UUID, f, old Vi
 			c.add("clinicId", "is not one of your saved clinics")
 		}
 	}
-	if vetChanged {
+	if f.VetID != nil && (vetChanged || (clinicChanged && f.ClinicID != nil)) {
 		clinicID, ok, err := s.store.VetClinic(ctx, userID, *f.VetID)
 		if err != nil {
 			return err
 		}
 		switch {
-		case !ok:
+		case !ok && vetChanged:
 			c.add("vetId", "is not one of your saved vets")
+		case !ok:
+			c.add("vetId", "does not belong to the clinic")
 		case f.ClinicID != nil && clinicID != *f.ClinicID:
 			c.add("vetId", "does not belong to the clinic")
 		}

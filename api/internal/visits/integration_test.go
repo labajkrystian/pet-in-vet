@@ -228,6 +228,10 @@ func TestClinicAndVetMustBeCallersOwn(t *testing.T) {
 	// ... a vet must belong to the chosen clinic ...
 	r = e.do(t, http.MethodPost, base, alice.token, map[string]any{"visitedOn": "2025-03-10", "type": "dental", "clinicId": otherClinic, "vetId": aVet})
 	assert.Equal(t, http.StatusUnprocessableEntity, r.status)
+	// ... a PATCH of clinicId alone must not leave the existing vet at another clinic ...
+	r = e.do(t, http.MethodPatch, base+"/"+id, alice.token, map[string]any{"clinicId": otherClinic})
+	assert.Equal(t, http.StatusUnprocessableEntity, r.status)
+	assert.Contains(t, fmt.Sprint(r.body), "vetId")
 	// ... but he can edit other fields of Alice's visit, and use his own clinic.
 	r = e.do(t, http.MethodPatch, base+"/"+id, bob.token, map[string]any{"notes": "bob was here"})
 	require.Equal(t, http.StatusOK, r.status, r.body)
