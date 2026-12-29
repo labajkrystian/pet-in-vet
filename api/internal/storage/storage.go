@@ -92,11 +92,11 @@ func (s *S3) Head(ctx context.Context, key string) (Object, error) {
 	u := s.presign(s.cfg.Endpoint, http.MethodHead, key, nil, time.Minute)
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, u, nil)
 	if err != nil {
-		return Object{}, fmt.Errorf("storage: head: %w", err)
+		return Object{}, requestErr("head", err)
 	}
 	resp, err := s.http.Do(req)
 	if err != nil {
-		return Object{}, fmt.Errorf("storage: head: %w", err)
+		return Object{}, requestErr("head", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	switch resp.StatusCode {
@@ -114,17 +114,27 @@ func (s *S3) EnsureBucket(ctx context.Context) error {
 	u := s.presign(s.cfg.Endpoint, http.MethodPut, "", nil, time.Minute)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, u, nil)
 	if err != nil {
-		return fmt.Errorf("storage: create bucket: %w", err)
+		return requestErr("create bucket", err)
 	}
 	resp, err := s.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("storage: create bucket: %w", err)
+		return requestErr("create bucket", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusConflict {
 		return fmt.Errorf("storage: create bucket: unexpected status %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// requestErr wraps a transport error without the request URL. *url.Error embeds the full presigned URL
+// (credential and signature), which must never reach logs (BR-31), so only its inner error is kept.
+func requestErr(op string, err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return fmt.Errorf("storage: %s: %s: %w", op, ue.Op, ue.Err)
+	}
+	return fmt.Errorf("storage: %s: %w", op, err)
 }
 
 func hmacSHA256(key []byte, data string) []byte {

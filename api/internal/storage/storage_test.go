@@ -1,6 +1,9 @@
 package storage
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -42,4 +45,21 @@ func TestPresignUploadSignsTypeAndLength(t *testing.T) {
 	assert.Equal(t, "content-length;content-type;host", u.Query().Get("X-Amz-SignedHeaders"))
 	b := s.PresignUpload("k", "application/pdf", 11, time.Minute)
 	assert.NotEqual(t, a.URL, b.URL, "another size gives another signature")
+}
+
+func TestTransportErrorsDoNotLeakPresignedURL(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	endpoint := srv.URL
+	srv.Close() // connection refused
+
+	s := New(Config{Endpoint: endpoint, Region: "us-east-1", Bucket: "b", AccessKey: "AK", SecretKey: "SK"})
+	_, err := s.Head(context.Background(), "pets/p/documents/d")
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "X-Amz-Signature")
+	assert.NotContains(t, err.Error(), "X-Amz-Credential")
+
+	err = s.EnsureBucket(context.Background())
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "X-Amz-Signature")
+	assert.NotContains(t, err.Error(), "X-Amz-Credential")
 }
