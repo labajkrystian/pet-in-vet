@@ -38,7 +38,7 @@ p { line-height: var(--piv-leading); }
 .pet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .pet-head small, .card small { display: block; color: var(--piv-muted); font-size: var(--piv-text-xs); }
 .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--piv-brand); color: var(--piv-on-brand); display: grid; place-items: center; }
-.card { display: flex; gap: 10px; align-items: center; background: var(--piv-surface); border-radius: var(--piv-radius-md); padding: 12px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); font-size: var(--piv-text-sm); }
+.card { display: flex; gap: 10px; align-items: center; background: var(--piv-surface); border-radius: var(--piv-radius-md); padding: 12px; box-shadow: var(--piv-shadow-1); font-size: var(--piv-text-sm); }
 .card mat-icon { color: var(--piv-brand); }
 .card.ok { border-left: 4px solid var(--piv-success); }
 .card.warn { border-left: 4px solid var(--piv-warning); }
