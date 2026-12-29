@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  background: var(--piv-surface-alt);
 }
 
 .spacer {
@@ -10,51 +11,70 @@
 
 .skip-link {
   position: absolute;
-  left: 8px;
+  left: var(--piv-space-2);
   top: -48px;
-  z-index: 10;
-  padding: 8px 16px;
-  border-radius: 4px;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+  z-index: 20;
+  padding: var(--piv-space-2) var(--piv-space-4);
+  border-radius: var(--piv-radius-sm);
+  background: var(--piv-brand);
+  color: var(--piv-on-brand);
 
   &:focus {
-    top: 8px;
+    top: var(--piv-space-2);
   }
 }
 
+// Same header feel as the landing page: translucent white, hairline border, brand logo.
 .toolbar {
   // Keep clear of the notch / status bar on phones.
   padding-top: env(safe-area-inset-top);
   height: calc(64px + env(safe-area-inset-top));
-  background: var(--mat-sys-surface-container);
+  background: color-mix(in srgb, var(--piv-surface) 90%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--piv-line);
+  color: var(--piv-ink);
+  --mat-toolbar-container-background-color: transparent;
+  --mat-toolbar-container-text-color: var(--piv-ink);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: inherit;
+  gap: var(--piv-space-2);
+  color: var(--piv-brand);
   text-decoration: none;
-  font: var(--mat-sys-title-large);
+  font-weight: 700;
+  font-size: 1.2rem;
 }
 
 .container {
   flex: 1 1 auto;
+  background: transparent;
 }
 
 .sidenav {
   width: 220px;
-  border-right: 1px solid var(--mat-sys-outline-variant);
+  padding: var(--piv-space-3);
+  background: var(--piv-surface);
+  border-right: 1px solid var(--piv-line);
+  --mat-sidenav-container-shape: 0;
+  --mat-list-active-indicator-shape: var(--piv-radius-pill);
+  --mat-list-list-item-leading-icon-color: var(--piv-brand);
+  --mat-list-active-indicator-color: var(--piv-brand-soft);
+  --mat-list-list-item-label-text-color: var(--piv-ink);
+  --mat-list-list-item-focus-label-text-color: var(--piv-brand-dark);
+  --mat-list-list-item-hover-label-text-color: var(--piv-brand-dark);
 }
 
 .content {
-  padding: 16px 24px;
+  max-width: var(--piv-container);
+  margin: 0 auto;
+  padding: var(--piv-space-8) var(--piv-space-6);
   outline: none;
 }
 
 .small .content {
-  padding: 16px;
+  padding: var(--piv-space-5) var(--piv-space-4);
 }
 
 .bottom-tabs {
@@ -62,8 +82,8 @@
   flex: 0 0 auto;
   justify-content: space-around;
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--mat-sys-surface-container);
-  border-top: 1px solid var(--mat-sys-outline-variant);
+  background: var(--piv-surface);
+  border-top: 1px solid var(--piv-line);
 }
 
 .tab {
@@ -71,20 +91,30 @@
   flex: 1 1 0;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--piv-space-1);
   min-height: 56px;
   justify-content: center;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--piv-muted);
   text-decoration: none;
-  font: var(--mat-sys-label-medium);
+  font-size: var(--piv-text-xs);
+  font-weight: 500;
 
   &.active {
-    color: var(--mat-sys-primary);
-    font-weight: 500;
+    color: var(--piv-brand);
+    font-weight: 700;
+
+    mat-icon {
+      background: var(--piv-brand-soft);
+      border-radius: var(--piv-radius-pill);
+      width: 56px;
+      height: 28px;
+      line-height: 28px;
+      text-align: center;
+    }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
+    outline: 2px solid var(--piv-brand);
     outline-offset: -4px;
   }
 }
