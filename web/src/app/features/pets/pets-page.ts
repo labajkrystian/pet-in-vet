@@ -5,12 +5,13 @@ import { RouterLink } from '@angular/router';
 import { PetsService } from '../../api/api/pets.service';
 import { Pet } from '../../api/model/pet';
 import { problemMessage } from '../../core/auth/problem-message';
+import { EmptyState, Skeleton } from '../../shared/ui/ui';
 import { petInitial } from './pet-initial';
 
 @Component({
   selector: 'app-pets-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCheckboxModule],
+  imports: [RouterLink, MatButtonModule, MatCheckboxModule, EmptyState, Skeleton],
   styleUrl: './pets.scss',
   template: `
     <div class="header">
@@ -24,8 +25,26 @@ import { petInitial } from './pet-initial';
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
+    @if (!loaded() && !error()) {
+      <ul class="pet-list" aria-busy="true" aria-label="Loading pets">
+        @for (n of skeletonRows; track n) {
+          <li class="skeleton-card">
+            <app-skeleton width="3rem" height="3rem" [circle]="true" />
+            <div class="skeleton-lines">
+              <app-skeleton width="40%" height="1rem" />
+              <app-skeleton width="25%" height="0.8rem" />
+            </div>
+          </li>
+        }
+      </ul>
+    }
     @if (loaded() && pets().length === 0 && !error()) {
-      <p>No pets yet. Add your first pet to start its vet history.</p>
+      <app-empty-state
+        title="Your pets will live here"
+        text="No pets yet. Add your first pet to start its vet history."
+        image="landing/owner-pets.webp"
+      />
+
     }
     <ul class="pet-list">
       @for (pet of pets(); track pet.id) {
@@ -60,6 +79,7 @@ export class PetsPage {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly initial = petInitial;
+  protected readonly skeletonRows = [1, 2, 3];
 
   constructor() {
     this.load(true);

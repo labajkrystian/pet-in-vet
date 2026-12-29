@@ -6,26 +6,35 @@ import { Pet } from '../../api/model/pet';
 import { PetRole } from '../../api/model/pet-role';
 import { problemMessage } from '../../core/auth/problem-message';
 import { MembersPanel } from './members-panel';
+import { Card, Skeleton } from '../../shared/ui/ui';
 import { petInitial } from './pet-initial';
 
 @Component({
   selector: 'app-pet-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MembersPanel],
+  imports: [RouterLink, MatButtonModule, MembersPanel, Card, Skeleton],
   styleUrl: './pets.scss',
   template: `
-    <a routerLink="/pets">← All pets</a>
+    <a class="back" routerLink="/pets">← All pets</a>
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
+    @if (!pet() && !error()) {
+      <div class="profile-top" aria-busy="true" aria-label="Loading pet">
+        <app-skeleton width="50%" height="2rem" />
+        <app-skeleton width="5rem" height="5rem" [circle]="true" />
+      </div>
+      <app-skeleton height="10rem" />
+    }
     @if (pet(); as p) {
-      <div class="header">
+      <div class="profile-top">
         <h1>{{ p.name }}</h1>
         <span class="avatar large" aria-hidden="true">{{ initial(p.name) }}</span>
       </div>
       @if (p.archivedAt) {
         <p class="muted">This pet is archived. Its history is kept.</p>
       }
+      <app-card>
       <dl>
         <dt>Species</dt>
         <dd>{{ p.species }}</dd>
@@ -52,6 +61,7 @@ import { petInitial } from './pet-initial';
           <dd>{{ p.chronicConditions }}</dd>
         }
       </dl>
+      </app-card>
       @if (canEdit(p)) {
         <div class="actions">
           <a mat-stroked-button routerLink="edit">Edit</a>
@@ -70,7 +80,7 @@ import { petInitial } from './pet-initial';
           }
         </div>
       }
-      <app-members-panel [petId]="p.id" [role]="p.role" />
+      <app-card><app-members-panel [petId]="p.id" [role]="p.role" /></app-card>
     }
   `,
 })

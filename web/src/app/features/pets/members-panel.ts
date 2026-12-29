@@ -81,22 +81,54 @@ import { Session } from '../../core/auth/session';
     </section>
   `,
   styles: `
+    h2 {
+      font-size: var(--piv-text-lg);
+      margin-bottom: var(--piv-space-3);
+    }
+    h3 {
+      font-size: var(--piv-text-md);
+      margin: var(--piv-space-5) 0 var(--piv-space-2);
+    }
     .member-list {
       list-style: none;
       padding: 0;
+      margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: var(--piv-space-2);
+    }
+    .member-list li {
+      padding: var(--piv-space-3);
+      background: var(--piv-surface-alt);
+      border-radius: var(--piv-radius-sm);
     }
     .member-list li,
     form {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--piv-space-2);
+    }
+    form {
+      margin-top: var(--piv-space-4);
+    }
+    select,
+    input {
+      font: inherit;
+      color: var(--piv-ink);
+      background: var(--piv-surface);
+      border: 1px solid var(--piv-line-strong);
+      border-radius: var(--piv-radius-sm);
+      padding: var(--piv-space-2) var(--piv-space-3);
     }
     .muted {
-      opacity: 0.7;
+      color: var(--piv-muted);
+    }
+    .error {
+      color: var(--piv-danger);
+      background: var(--piv-danger-soft);
+      border-radius: var(--piv-radius-sm);
+      padding: var(--piv-space-3) var(--piv-space-4);
     }
   `,
 })
