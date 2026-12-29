@@ -1,0 +1,16 @@
+-- name: ListTimelineVisits :many
+-- The visit part of a pet's timeline. Uses visits_pet_idx (pet_id, visited_on DESC, id DESC). The search text is
+-- matched with ILIKE; the caller escapes the LIKE wildcards in it.
+SELECT id, visited_on, type, reason, diagnosis, created_by FROM visits
+WHERE pet_id = @pet_id
+  AND (sqlc.narg('from_on')::date IS NULL OR visited_on >= sqlc.narg('from_on')::date)
+  AND (sqlc.narg('to_on')::date IS NULL OR visited_on <= sqlc.narg('to_on')::date)
+  AND (sqlc.narg('search')::text IS NULL
+       OR reason ILIKE '%' || sqlc.narg('search')::text || '%'
+       OR diagnosis ILIKE '%' || sqlc.narg('search')::text || '%'
+       OR notes ILIKE '%' || sqlc.narg('search')::text || '%'
+       OR type ILIKE '%' || sqlc.narg('search')::text || '%')
+  AND (sqlc.narg('after_on')::date IS NULL
+       OR (visited_on, id) < (sqlc.narg('after_on')::date, sqlc.narg('after_id')::uuid))
+ORDER BY visited_on DESC, id DESC
+LIMIT @row_limit;
