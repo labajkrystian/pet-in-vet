@@ -19,11 +19,11 @@ export interface TimelineItem {
     type: TimelineItemType;
     occurredOn: string;
     /**
-     * Short label; for a visit its reason, or else its type.
+     * Short label; for a visit its reason, or else its type; for a document its file name.
      */
     title: string;
     /**
-     * Longer text such as the diagnosis.
+     * Longer text such as the diagnosis, or the kind of a document.
      */
     summary?: string;
     visitType?: VisitType;

@@ -21,7 +21,7 @@ func env(m map[string]string) func(string) string {
 }
 
 func TestLoadDefaults(t *testing.T) {
-	cfg, err := config.Load(env(map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret}))
+	cfg, err := config.Load(env(map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret, "S3_ACCESS_KEY": "ak", "S3_SECRET_KEY": "sk"}))
 	require.NoError(t, err)
 	assert.Equal(t, config.Config{
 		HTTPAddr:        ":8080",
@@ -35,12 +35,37 @@ func TestLoadDefaults(t *testing.T) {
 		SMTPPort:        1025,
 		MailFrom:        "petInVet <no-reply@petinvet.local>",
 		AppBaseURL:      "http://localhost:4200",
+
+		S3Endpoint: "http://localhost:9000", S3PublicEndpoint: "http://localhost:9000", S3Region: "us-east-1",
+		S3Bucket: "petinvet-documents", S3AccessKey: "ak", S3SecretKey: "sk",
 	}, cfg)
+}
+
+func TestLoadS3(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret}
+	_, err := config.Load(env(base))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "S3_ACCESS_KEY")
+
+	base["S3_ACCESS_KEY"], base["S3_SECRET_KEY"] = "ak", "topsecretkey"
+	base["S3_ENDPOINT"], base["S3_PUBLIC_ENDPOINT"] = "http://minio:9000/", "https://files.example.com"
+	base["S3_BUCKET"] = "b"
+	cfg, err := config.Load(env(base))
+	require.NoError(t, err)
+	assert.Equal(t, "http://minio:9000", cfg.S3Endpoint)
+	assert.Equal(t, "https://files.example.com", cfg.S3PublicEndpoint)
+	assert.Equal(t, "b", cfg.S3Bucket)
+
+	base["S3_ENDPOINT"] = "minio:9000"
+	_, err = config.Load(env(base))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "S3_ENDPOINT")
+	assert.NotContains(t, err.Error(), "topsecretkey")
 }
 
 func TestLoadMailSettings(t *testing.T) {
 	env := map[string]string{
-		"DATABASE_URL": validDB, "JWT_SECRET": validSecret,
+		"DATABASE_URL": validDB, "JWT_SECRET": validSecret, "S3_ACCESS_KEY": "ak", "S3_SECRET_KEY": "sk",
 		"SMTP_HOST": "smtp.example.com", "SMTP_PORT": "587", "SMTP_USERNAME": "u", "SMTP_PASSWORD": "p",
 		"MAIL_FROM": "a@example.com", "APP_BASE_URL": "https://app.example.com/",
 	}
@@ -54,7 +79,7 @@ func TestLoadMailSettings(t *testing.T) {
 	assert.Equal(t, "https://app.example.com", cfg.AppBaseURL)
 
 	for k, v := range map[string]string{"SMTP_PORT": "abc", "MAIL_FROM": "nonsense", "APP_BASE_URL": "ftp://x"} {
-		bad := map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret, k: v}
+		bad := map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret, "S3_ACCESS_KEY": "ak", "S3_SECRET_KEY": "sk", k: v}
 		_, err := config.Load(func(k string) string { return bad[k] })
 		require.Error(t, err, k)
 		assert.Contains(t, err.Error(), k)
@@ -65,6 +90,8 @@ func TestLoadOverrides(t *testing.T) {
 	cfg, err := config.Load(env(map[string]string{
 		"DATABASE_URL":     validDB,
 		"JWT_SECRET":       validSecret,
+		"S3_ACCESS_KEY":    "ak",
+		"S3_SECRET_KEY":    "sk",
 		"COOKIE_SECURE":    "false",
 		"HTTP_ADDR":        "127.0.0.1:9090",
 		"LOG_LEVEL":        "debug",
@@ -81,7 +108,7 @@ func TestLoadOverrides(t *testing.T) {
 
 func TestLoadFailsFast(t *testing.T) {
 	base := func(extra map[string]string) map[string]string {
-		m := map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret}
+		m := map[string]string{"DATABASE_URL": validDB, "JWT_SECRET": validSecret, "S3_ACCESS_KEY": "ak", "S3_SECRET_KEY": "sk"}
 		for k, v := range extra {
 			m[k] = v
 		}

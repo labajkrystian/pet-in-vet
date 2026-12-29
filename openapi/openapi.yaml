@@ -37,6 +37,8 @@ tags:
     description: A pet's merged history, newest first. Any member reads.
   - name: visits
     description: A pet's vet visits and the treatments prescribed at them. Members read; owners and editors write.
+  - name: documents
+    description: PDFs and photos kept in object storage. Clients upload and download through presigned URLs. Members read; owners and editors write.
   - name: sharing
     description: Share a pet with other people through members, roles and email invites.
 paths:
@@ -597,8 +599,8 @@ paths:
       operationId: getPetTimeline
       summary: The pet's history timeline
       description: |
-        Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits;
-        vaccinations, weights and documents join it later. `type` keeps only those event types (comma-separated),
+        Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits and documents;
+        vaccinations and weights join it later. `type` keeps only those event types (comma-separated),
         `from` and `to` bound the event date (inclusive), `q` is a case-insensitive text search.
       tags: [timeline]
       parameters:
@@ -635,6 +637,100 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TimelineList' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/documents/upload-url:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    post:
+      operationId: createDocumentUploadUrl
+      summary: Get a presigned URL to upload a document
+      description: |
+        Owners and editors only; viewers get 403, non-members 404. The file must be a PDF or an image
+        (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/heic`, `image/heif`) of at most
+        20 MB, else 422. Upload the bytes with a PUT to `uploadUrl`, sending exactly the returned `headers`,
+        then call `confirmDocument`. Nothing is stored in the database yet.
+      tags: [documents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentUploadRequest' }
+      responses:
+        '200':
+          description: The upload URL.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentUploadUrl' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/documents:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: listDocuments
+      summary: List a pet's documents
+      description: Any member can read. Newest first. Non-members get 404.
+      tags: [documents]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of documents.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: confirmDocument
+      summary: Confirm an uploaded document
+      description: |
+        Owners and editors only. Call after the upload succeeded: the API checks the object exists in storage with the
+        announced size, then stores the metadata. 422 when the object is missing or does not match, or when `visitId`
+        is not a visit of this pet. Confirming twice returns 409.
+      tags: [documents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentConfirm' }
+      responses:
+        '201':
+          description: The document is stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/documents/{documentId}/download-url:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      operationId: getDocumentDownloadUrl
+      summary: Get a presigned URL to download a document
+      description: Any member can read (BR-23). The URL expires after 5 minutes. Non-members and unknown documents get 404.
+      tags: [documents]
+      responses:
+        '200':
+          description: The download URL.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentDownloadUrl' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -954,6 +1050,11 @@ components:
       schema: { type: string, format: uuid }
     VisitId:
       name: visitId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    DocumentId:
+      name: documentId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -1297,7 +1398,7 @@ components:
             - { type: 'null' }
     TimelineItemType:
       type: string
-      enum: [visit]
+      enum: [visit, document]
     TimelineItem:
       type: object
       required: [id, type, occurredOn, title, createdBy]
@@ -1305,8 +1406,8 @@ components:
         id: { description: ID of the underlying record., type: string, format: uuid }
         type: { $ref: '#/components/schemas/TimelineItemType' }
         occurredOn: { type: string, format: date }
-        title: { description: 'Short label; for a visit its reason, or else its type.', type: string }
-        summary: { description: Longer text such as the diagnosis., type: string }
+        title: { description: 'Short label; for a visit its reason, or else its type; for a document its file name.', type: string }
+        summary: { description: 'Longer text such as the diagnosis, or the kind of a document.', type: string }
         visitType: { $ref: '#/components/schemas/VisitType' }
         createdBy: { description: Who logged the entry (BR-12)., type: string, format: uuid }
     TimelineList:
@@ -1317,6 +1418,66 @@ components:
           type: array
           items: { $ref: '#/components/schemas/TimelineItem' }
         page: { $ref: '#/components/schemas/PageInfo' }
+    DocumentKind:
+      type: string
+      enum: [invoice, lab, imaging, other]
+    DocumentUploadRequest:
+      type: object
+      required: [filename, contentType, sizeBytes]
+      properties:
+        filename: { type: string, minLength: 1, maxLength: 255 }
+        contentType: { description: PDF or image MIME type., type: string }
+        sizeBytes: { description: 'Exact file size, 1 to 20971520 (20 MB).', type: integer, format: int64, minimum: 1, maximum: 20971520 }
+    DocumentUploadUrl:
+      type: object
+      required: [documentId, uploadUrl, headers, expiresAt]
+      properties:
+        documentId: { description: Pass this to confirmDocument after the upload., type: string, format: uuid }
+        uploadUrl: { description: Presigned URL; PUT the file bytes to it., type: string, format: uri }
+        headers:
+          description: Headers the PUT must carry exactly.
+          type: object
+          additionalProperties: { type: string }
+        expiresAt: { type: string, format: date-time }
+    DocumentConfirm:
+      type: object
+      required: [documentId, filename, contentType, sizeBytes, kind]
+      properties:
+        documentId: { type: string, format: uuid }
+        filename: { type: string, minLength: 1, maxLength: 255 }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64, minimum: 1, maximum: 20971520 }
+        kind: { $ref: '#/components/schemas/DocumentKind' }
+        visitId: { description: Optional visit of this pet the document belongs to., type: string, format: uuid }
+    Document:
+      type: object
+      required: [id, petId, kind, filename, contentType, sizeBytes, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        petId: { type: string, format: uuid }
+        visitId: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/DocumentKind' }
+        filename: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DocumentList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Document' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    DocumentDownloadUrl:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url: { description: 'Presigned GET URL, valid for 5 minutes.', type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
     VisitList:
       type: object
       required: [items, page]

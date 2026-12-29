@@ -11,6 +11,8 @@
 
 export enum TimelineItemType {
 
-    Visit = 'visit'
+    Visit = 'visit',
+
+    Document = 'document'
 }
 
