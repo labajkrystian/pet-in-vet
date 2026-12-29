@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Clinic struct {
@@ -86,6 +87,21 @@ type RefreshToken struct {
 	ReplacedBy *uuid.UUID
 }
 
+type Treatment struct {
+	ID           uuid.UUID
+	VisitID      uuid.UUID
+	Medication   string
+	Dosage       string
+	Frequency    string
+	StartOn      *time.Time
+	EndOn        *time.Time
+	Instructions string
+	CreatedBy    uuid.UUID
+	UpdatedBy    uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type User struct {
 	ID              uuid.UUID
 	Email           string
@@ -107,4 +123,23 @@ type Vet struct {
 	UpdatedBy   uuid.UUID
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type Visit struct {
+	ID           uuid.UUID
+	PetID        uuid.UUID
+	VisitedOn    time.Time
+	ClinicID     *uuid.UUID
+	VetID        *uuid.UUID
+	Reason       string
+	Type         string
+	Diagnosis    string
+	Notes        string
+	CostMinor    pgtype.Int8
+	CostCurrency pgtype.Text
+	FollowUpOn   *time.Time
+	CreatedBy    uuid.UUID
+	UpdatedBy    uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }

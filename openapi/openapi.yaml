@@ -33,6 +33,8 @@ tags:
     description: Pets and who may see them. A pet belongs to its members, not to one account.
   - name: clinics
     description: The caller's saved clinics and vets. Each user sees only their own (BR-14).
+  - name: visits
+    description: A pet's vet visits and the treatments prescribed at them. Members read; owners and editors write.
   - name: sharing
     description: Share a pet with other people through members, roles and email invites.
 paths:
@@ -586,6 +588,202 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/visits:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: listVisits
+      summary: List a pet's visits
+      description: Any member can read. Newest visit date first. Non-members get 404.
+      tags: [visits]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of visits.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createVisit
+      summary: Log a visit
+      description: |
+        Owners and editors only; viewers get 403, non-members 404. `clinicId` and `vetId` must be the caller's own
+        saved clinic and vet (BR-14), and the vet must belong to the clinic. `costMinor` and `costCurrency` go together.
+      tags: [visits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitCreate' }
+      responses:
+        '201':
+          description: The visit was logged.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Visit' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/visits/{visitId}:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - $ref: '#/components/parameters/VisitId'
+    get:
+      operationId: getVisit
+      summary: Get a visit
+      description: Any member can read. A visit of another pet, or a non-member caller, gets 404.
+      tags: [visits]
+      responses:
+        '200':
+          description: The visit.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Visit' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateVisit
+      summary: Update a visit
+      description: |
+        Owners and editors only. Omitted fields stay as they are; an empty string clears a text field and `null`
+        clears `clinicId`, `vetId`, `followUpOn`, or the cost (send both cost fields as null).
+      tags: [visits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitUpdate' }
+      responses:
+        '200':
+          description: The updated visit.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Visit' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: deleteVisit
+      summary: Delete a visit
+      description: Hard deletes the visit and its treatments (BR-13). Owners and editors only.
+      tags: [visits]
+      responses:
+        '204':
+          description: The visit is deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/visits/{visitId}/treatments:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - $ref: '#/components/parameters/VisitId'
+    get:
+      operationId: listTreatments
+      summary: List the treatments of a visit
+      description: Any member can read. Oldest first.
+      tags: [visits]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of treatments.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TreatmentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createTreatment
+      summary: Add a treatment to a visit
+      description: Owners and editors only.
+      tags: [visits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TreatmentCreate' }
+      responses:
+        '201':
+          description: The treatment was added.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Treatment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/visits/{visitId}/treatments/{treatmentId}:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - $ref: '#/components/parameters/VisitId'
+      - $ref: '#/components/parameters/TreatmentId'
+    get:
+      operationId: getTreatment
+      summary: Get a treatment
+      description: Any member can read. Non-members get 404.
+      tags: [visits]
+      responses:
+        '200':
+          description: The treatment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Treatment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateTreatment
+      summary: Update a treatment
+      description: Owners and editors only. Omitted fields stay as they are; an empty string clears a text field and `null` clears a date.
+      tags: [visits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TreatmentUpdate' }
+      responses:
+        '200':
+          description: The updated treatment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Treatment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: deleteTreatment
+      summary: Delete a treatment
+      description: Hard deletes the treatment (BR-13). Owners and editors only.
+      tags: [visits]
+      responses:
+        '204':
+          description: The treatment is deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/auth/verify-email:
     post:
       operationId: verifyEmail
@@ -701,6 +899,16 @@ components:
       schema: { type: string, format: uuid }
     VetId:
       name: vetId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    VisitId:
+      name: visitId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    TreatmentId:
+      name: treatmentId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -964,6 +1172,135 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Vet' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    VisitType:
+      type: string
+      enum: [check-up, illness, injury, surgery, dental, emergency]
+    Visit:
+      type: object
+      required: [id, petId, visitedOn, type, reason, diagnosis, notes, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        petId: { type: string, format: uuid }
+        visitedOn: { type: string, format: date }
+        clinicId: { type: string, format: uuid }
+        vetId: { type: string, format: uuid }
+        reason: { type: string }
+        type: { $ref: '#/components/schemas/VisitType' }
+        diagnosis: { type: string }
+        notes: { type: string }
+        costMinor:
+          description: Cost in minor units of `costCurrency` (for example cents). Never a float (BR-16).
+          type: integer
+          format: int64
+          minimum: 0
+        costCurrency:
+          description: ISO 4217 currency code.
+          type: string
+          pattern: '^[A-Z]{3}$'
+        followUpOn: { type: string, format: date }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    VisitCreate:
+      type: object
+      required: [visitedOn, type]
+      properties:
+        visitedOn: { type: string, format: date }
+        clinicId: { type: string, format: uuid }
+        vetId: { type: string, format: uuid }
+        reason: { type: string, maxLength: 500 }
+        type: { $ref: '#/components/schemas/VisitType' }
+        diagnosis: { type: string, maxLength: 2000 }
+        notes: { type: string, maxLength: 5000 }
+        costMinor: { type: integer, format: int64, minimum: 0 }
+        costCurrency: { type: string, pattern: '^[A-Z]{3}$' }
+        followUpOn: { type: string, format: date }
+    VisitUpdate:
+      type: object
+      properties:
+        visitedOn: { type: string, format: date }
+        clinicId:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: 'null' }
+        vetId:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: 'null' }
+        reason: { type: string, maxLength: 500 }
+        type: { $ref: '#/components/schemas/VisitType' }
+        diagnosis: { type: string, maxLength: 2000 }
+        notes: { type: string, maxLength: 5000 }
+        costMinor:
+          oneOf:
+            - { type: integer, format: int64, minimum: 0 }
+            - { type: 'null' }
+        costCurrency:
+          oneOf:
+            - { type: string, pattern: '^[A-Z]{3}$' }
+            - { type: 'null' }
+        followUpOn:
+          oneOf:
+            - { type: string, format: date }
+            - { type: 'null' }
+    VisitList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Visit' }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    Treatment:
+      type: object
+      required: [id, visitId, medication, dosage, frequency, instructions, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        visitId: { type: string, format: uuid }
+        medication: { type: string }
+        dosage: { type: string }
+        frequency: { type: string }
+        startOn: { type: string, format: date }
+        endOn: { type: string, format: date }
+        instructions: { type: string }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TreatmentCreate:
+      type: object
+      required: [medication]
+      properties:
+        medication: { type: string, minLength: 1, maxLength: 200 }
+        dosage: { type: string, maxLength: 200 }
+        frequency: { type: string, maxLength: 200 }
+        startOn: { type: string, format: date }
+        endOn: { type: string, format: date }
+        instructions: { type: string, maxLength: 2000 }
+    TreatmentUpdate:
+      type: object
+      properties:
+        medication: { type: string, minLength: 1, maxLength: 200 }
+        dosage: { type: string, maxLength: 200 }
+        frequency: { type: string, maxLength: 200 }
+        startOn:
+          oneOf:
+            - { type: string, format: date }
+            - { type: 'null' }
+        endOn:
+          oneOf:
+            - { type: string, format: date }
+            - { type: 'null' }
+        instructions: { type: string, maxLength: 2000 }
+    TreatmentList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Treatment' }
         page: { $ref: '#/components/schemas/PageInfo' }
     Health:
       type: object

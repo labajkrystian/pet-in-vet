@@ -8,4 +8,6 @@ export * from './sharing.service';
 import { SharingService } from './sharing.service';
 export * from './system.service';
 import { SystemService } from './system.service';
-export const APIS = [AuthService, ClinicsService, PetsService, SharingService, SystemService];
+export * from './visits.service';
+import { VisitsService } from './visits.service';
+export const APIS = [AuthService, ClinicsService, PetsService, SharingService, SystemService, VisitsService];
