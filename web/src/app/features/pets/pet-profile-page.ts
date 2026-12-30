@@ -64,6 +64,7 @@ import { petInitial } from './pet-initial';
       </app-card>
       @if (canEdit(p)) {
         <div class="actions">
+          <a mat-flat-button routerLink="visits/new">Log a visit</a>
           <a mat-stroked-button routerLink="edit">Edit</a>
           @if (p.role === 'owner' && !p.archivedAt) {
             @if (confirming()) {
