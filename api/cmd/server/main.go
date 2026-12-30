@@ -27,6 +27,7 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/timeline"
 	"github.com/labajkrystian/pet-in-vet/api/internal/vaccinations"
 	"github.com/labajkrystian/pet-in-vet/api/internal/visits"
+	"github.com/labajkrystian/pet-in-vet/api/internal/weights"
 )
 
 func main() {
@@ -86,6 +87,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	})
 	documentsHandler := documents.NewHandler(documents.NewService(documents.NewPgStore(pool), docsStorage), petsSvc, tokens)
 
+	weightsHandler := weights.NewHandler(weights.NewService(weights.NewPgStore(pool)), petsSvc, tokens)
+
 	vaccinationsHandler := vaccinations.NewHandler(vaccinations.NewService(vaccinations.NewPgStore(pool)), petsSvc, tokens)
 
 	timelineHandler := timeline.NewHandler(timeline.NewService(timeline.NewPgStore(pool)), petsSvc, tokens)
@@ -94,8 +97,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Addr: cfg.HTTPAddr,
 		Handler: httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes),
 			httpserver.WithRoutes(membersHandler.Routes), httpserver.WithRoutes(clinicsHandler.Routes),
-			httpserver.WithRoutes(visitsHandler.Routes), httpserver.WithRoutes(vaccinationsHandler.Routes),
-			httpserver.WithRoutes(timelineHandler.Routes), httpserver.WithRoutes(documentsHandler.Routes)),
+			httpserver.WithRoutes(visitsHandler.Routes), httpserver.WithRoutes(weightsHandler.Routes),
+			httpserver.WithRoutes(vaccinationsHandler.Routes), httpserver.WithRoutes(timelineHandler.Routes),
+			httpserver.WithRoutes(documentsHandler.Routes)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

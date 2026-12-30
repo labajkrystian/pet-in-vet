@@ -23,6 +23,7 @@ type Querier interface {
 	DeleteVaccination(ctx context.Context, arg DeleteVaccinationParams) (int64, error)
 	DeleteVet(ctx context.Context, arg DeleteVetParams) (int64, error)
 	DeleteVisit(ctx context.Context, arg DeleteVisitParams) (int64, error)
+	DeleteWeightEntry(ctx context.Context, arg DeleteWeightEntryParams) (int64, error)
 	GetClinicForOwner(ctx context.Context, arg GetClinicForOwnerParams) (Clinic, error)
 	GetDocumentForPet(ctx context.Context, arg GetDocumentForPetParams) (Document, error)
 	GetPetForMember(ctx context.Context, arg GetPetForMemberParams) (GetPetForMemberRow, error)
@@ -36,6 +37,7 @@ type Querier interface {
 	GetVaccinationForPet(ctx context.Context, arg GetVaccinationForPetParams) (Vaccination, error)
 	GetVetForOwner(ctx context.Context, arg GetVetForOwnerParams) (Vet, error)
 	GetVisitForPet(ctx context.Context, arg GetVisitForPetParams) (Visit, error)
+	GetWeightEntryForPet(ctx context.Context, arg GetWeightEntryForPetParams) (WeightEntry, error)
 	InsertClinic(ctx context.Context, arg InsertClinicParams) (Clinic, error)
 	InsertDocument(ctx context.Context, arg InsertDocumentParams) (Document, error)
 	InsertPet(ctx context.Context, arg InsertPetParams) (Pet, error)
@@ -46,6 +48,7 @@ type Querier interface {
 	InsertVaccination(ctx context.Context, arg InsertVaccinationParams) (Vaccination, error)
 	InsertVet(ctx context.Context, arg InsertVetParams) (Vet, error)
 	InsertVisit(ctx context.Context, arg InsertVisitParams) (Visit, error)
+	InsertWeightEntry(ctx context.Context, arg InsertWeightEntryParams) (WeightEntry, error)
 	// A new link replaces earlier unused ones.
 	InvalidateEmailTokens(ctx context.Context, arg InvalidateEmailTokensParams) (int64, error)
 	ListClinicsForOwner(ctx context.Context, arg ListClinicsForOwnerParams) ([]Clinic, error)
@@ -62,10 +65,14 @@ type Querier interface {
 	// The visit part of a pet's timeline. Uses visits_pet_idx (pet_id, visited_on DESC, id DESC). The search text is
 	// matched with ILIKE; the caller escapes the LIKE wildcards in it.
 	ListTimelineVisits(ctx context.Context, arg ListTimelineVisitsParams) ([]ListTimelineVisitsRow, error)
+	// The weight part of a pet's timeline. Uses weight_entries_pet_idx. A text search matches the word "weight" or the
+	// gram value; the caller escapes the LIKE wildcards in it.
+	ListTimelineWeights(ctx context.Context, arg ListTimelineWeightsParams) ([]ListTimelineWeightsRow, error)
 	ListTreatmentsForVisit(ctx context.Context, arg ListTreatmentsForVisitParams) ([]Treatment, error)
 	ListVaccinationsForPet(ctx context.Context, arg ListVaccinationsForPetParams) ([]Vaccination, error)
 	ListVetsForOwner(ctx context.Context, arg ListVetsForOwnerParams) ([]Vet, error)
 	ListVisitsForPet(ctx context.Context, arg ListVisitsForPetParams) ([]Visit, error)
+	ListWeightEntriesForPet(ctx context.Context, arg ListWeightEntriesForPetParams) ([]WeightEntry, error)
 	LockPetOwners(ctx context.Context, petID uuid.UUID) ([]uuid.UUID, error)
 	MarkPetInviteAccepted(ctx context.Context, arg MarkPetInviteAcceptedParams) error
 	MarkUserEmailVerified(ctx context.Context, arg MarkUserEmailVerifiedParams) error
@@ -84,6 +91,7 @@ type Querier interface {
 	UpdateVaccination(ctx context.Context, arg UpdateVaccinationParams) (Vaccination, error)
 	UpdateVet(ctx context.Context, arg UpdateVetParams) (Vet, error)
 	UpdateVisit(ctx context.Context, arg UpdateVisitParams) (Visit, error)
+	UpdateWeightEntry(ctx context.Context, arg UpdateWeightEntryParams) (WeightEntry, error)
 	VisitBelongsToPet(ctx context.Context, arg VisitBelongsToPetParams) (bool, error)
 }
 
