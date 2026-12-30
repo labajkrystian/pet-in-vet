@@ -3,6 +3,7 @@ package reminders
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -62,7 +63,11 @@ func (s *PgStore) Claim(ctx context.Context, limit int, skip []uuid.UUID) ([]Pen
 	if skip == nil {
 		skip = []uuid.UUID{}
 	}
-	rows, err := s.q.ClaimReminderEmails(ctx, repository.ClaimReminderEmailsParams{SkipIds: skip, RowLimit: int32(limit)})
+	rowLimit := int32(100)
+	if limit > 0 && limit <= math.MaxInt32 {
+		rowLimit = int32(limit)
+	}
+	rows, err := s.q.ClaimReminderEmails(ctx, repository.ClaimReminderEmailsParams{SkipIds: skip, RowLimit: rowLimit})
 	if err != nil {
 		return nil, fmt.Errorf("claim reminders: %w", err)
 	}

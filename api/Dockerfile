@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # One distroless image for the petInVet Go API and, once api/cmd/worker exists, the worker.
-# Every binary under cmd/ lands in /usr/local/bin; the command is chosen at run time:
+# The server and worker binaries land in /usr/local/bin; the command is chosen at run time:
 #   docker run petinvet-api            -> runs the API server (default)
 #   docker run petinvet-api worker     -> runs the worker
 # Build: docker build -t petinvet-api api
@@ -19,7 +19,7 @@ COPY . .
 # Static binaries (no libc), no paths or debug symbols: every command under cmd/ goes to /out.
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/...
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker
 
 # ---- runtime stage: CA certificates, tzdata and our binaries, no shell, no package manager ----
 FROM gcr.io/distroless/static-debian12:nonroot

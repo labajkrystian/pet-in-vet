@@ -1,4 +1,4 @@
-package db_test
+package dbmigrate_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/labajkrystian/pet-in-vet/api/internal/db"
+	"github.com/labajkrystian/pet-in-vet/api/internal/dbmigrate"
 	"github.com/labajkrystian/pet-in-vet/api/internal/dbtest"
 	"github.com/labajkrystian/pet-in-vet/api/migrations"
 )
@@ -91,15 +91,15 @@ func connect(t *testing.T, databaseURL string) *pgx.Conn {
 	return conn
 }
 
-func newMigrator(t *testing.T, databaseURL string) *db.Migrator {
+func newMigrator(t *testing.T, databaseURL string) *dbmigrate.Migrator {
 	t.Helper()
-	m, err := db.NewMigrator(databaseURL)
+	m, err := dbmigrate.NewMigrator(databaseURL)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = m.Close() })
 	return m
 }
 
-func assertVersion(t *testing.T, m *db.Migrator, want uint) {
+func assertVersion(t *testing.T, m *dbmigrate.Migrator, want uint) {
 	t.Helper()
 	v, dirty, err := m.Version()
 	require.NoError(t, err)
@@ -182,7 +182,7 @@ func TestMigrationsCreateAuthTables(t *testing.T) {
 }
 
 func TestNewMigratorRejectsBadURLWithoutLeakingIt(t *testing.T) {
-	_, err := db.NewMigrator("postgres://user:s3cret@%zz/db")
+	_, err := dbmigrate.NewMigrator("postgres://user:s3cret@%zz/db")
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "s3cret")
 }
