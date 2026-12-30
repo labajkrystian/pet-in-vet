@@ -67,13 +67,14 @@ type PetInvite struct {
 }
 
 type PetMember struct {
-	PetID     uuid.UUID
-	UserID    uuid.UUID
-	Role      string
-	CreatedBy uuid.UUID
-	UpdatedBy uuid.UUID
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	PetID            uuid.UUID
+	UserID           uuid.UUID
+	Role             string
+	CreatedBy        uuid.UUID
+	UpdatedBy        uuid.UUID
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	RemindersEnabled bool
 }
 
 type RefreshToken struct {
@@ -85,6 +86,21 @@ type RefreshToken struct {
 	ExpiresAt  time.Time
 	RevokedAt  *time.Time
 	ReplacedBy *uuid.UUID
+}
+
+type Reminder struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	PetID        uuid.UUID
+	Kind         string
+	SourceID     uuid.UUID
+	DueOn        time.Time
+	Title        string
+	EmailedAt    *time.Time
+	DismissedAt  *time.Time
+	SnoozedUntil *time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 type Treatment struct {

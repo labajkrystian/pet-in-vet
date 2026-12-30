@@ -32,6 +32,10 @@ type Config struct {
 	MailFrom     string
 	// AppBaseURL is the web app origin used in email links (no trailing slash).
 	AppBaseURL string
+	// ReminderHourUTC is the hour (0-23, UTC) the worker runs its daily reminder job.
+	ReminderHourUTC int
+	// ReminderRunOnStart makes the worker also run the job once at startup.
+	ReminderRunOnStart bool
 }
 
 // MinJWTSecretLen is the shortest accepted JWT_SECRET.
@@ -46,7 +50,12 @@ const (
 
 // Load reads the configuration through getenv (os.Getenv in production).
 // It returns an error listing every missing or invalid variable.
-func Load(getenv func(string) string) (Config, error) {
+func Load(getenv func(string) string) (Config, error) { return load(getenv, true) }
+
+// LoadWorker reads the configuration of cmd/worker: Load without the API-only JWT_SECRET.
+func LoadWorker(getenv func(string) string) (Config, error) { return load(getenv, false) }
+
+func load(getenv func(string) string, requireJWT bool) (Config, error) {
 	cfg := Config{
 		HTTPAddr:        DefaultHTTPAddr,
 		LogLevel:        slog.LevelInfo,
@@ -57,6 +66,7 @@ func Load(getenv func(string) string) (Config, error) {
 		SMTPPort:        1025,
 		MailFrom:        "petInVet <no-reply@petinvet.local>",
 		AppBaseURL:      "http://localhost:4200",
+		ReminderHourUTC: 7,
 	}
 	var errs []error
 
@@ -74,7 +84,7 @@ func Load(getenv func(string) string) (Config, error) {
 
 	// Never echo the secret in errors.
 	cfg.JWTSecret = strings.TrimSpace(getenv("JWT_SECRET"))
-	if len(cfg.JWTSecret) < MinJWTSecretLen {
+	if requireJWT && len(cfg.JWTSecret) < MinJWTSecretLen {
 		errs = append(errs, fmt.Errorf("JWT_SECRET is required and must be at least %d characters", MinJWTSecretLen))
 	}
 
@@ -113,6 +123,24 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if u, err := url.Parse(cfg.AppBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		errs = append(errs, errors.New("APP_BASE_URL must be an http:// or https:// URL"))
+	}
+
+	if v := strings.TrimSpace(getenv("REMINDER_HOUR_UTC")); v != "" {
+		h, err := strconv.Atoi(v)
+		if err != nil || h < 0 || h > 23 {
+			errs = append(errs, errors.New("REMINDER_HOUR_UTC must be a whole hour from 0 to 23"))
+		} else {
+			cfg.ReminderHourUTC = h
+		}
+	}
+	if v := strings.ToLower(strings.TrimSpace(getenv("REMINDER_RUN_ON_START"))); v != "" {
+		switch v {
+		case "true", "1":
+			cfg.ReminderRunOnStart = true
+		case "false", "0":
+		default:
+			errs = append(errs, errors.New("REMINDER_RUN_ON_START must be true or false"))
+		}
 	}
 
 	if v := strings.TrimSpace(getenv("LOG_LEVEL")); v != "" {
