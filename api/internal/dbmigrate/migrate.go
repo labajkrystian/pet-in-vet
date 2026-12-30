@@ -1,3 +1,4 @@
+// Package dbmigrate applies the embedded golang-migrate migrations to PostgreSQL.
 package dbmigrate
 
 import (
