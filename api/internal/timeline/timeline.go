@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,8 @@ const (
 	maxQueryLen  = 100
 	dateLayout   = "2006-01-02"
 	typeVisit    = "visit"
+
+	typeVaccination = "vaccination"
 )
 
 // Item is one event on the timeline.
@@ -73,6 +76,7 @@ func (f Filter) wants(t string) bool {
 // Store reads the timeline sources.
 type Store interface {
 	Visits(ctx context.Context, petID uuid.UUID, f Filter, after *Cursor, limit int) ([]Item, error)
+	Vaccinations(ctx context.Context, petID uuid.UUID, f Filter, after *Cursor, limit int) ([]Item, error)
 }
 
 // Service builds timeline pages.
@@ -91,6 +95,20 @@ func (s *Service) List(ctx context.Context, petID uuid.UUID, f Filter, after *Cu
 		}
 		items = append(items, v...)
 	}
+	if f.wants(typeVaccination) {
+		v, err := s.store.Vaccinations(ctx, petID, f, after, limit+1)
+		if err != nil {
+			return nil, nil, err
+		}
+		items = append(items, v...)
+	}
+	// Each source is already newest first; merge them by date, then id descending (BR-79).
+	sort.SliceStable(items, func(i, j int) bool {
+		if !items[i].OccurredOn.Equal(items[j].OccurredOn) {
+			return items[i].OccurredOn.After(items[j].OccurredOn)
+		}
+		return items[i].ID.String() > items[j].ID.String()
+	})
 	var next *Cursor
 	if len(items) > limit {
 		items = items[:limit]
@@ -133,6 +151,31 @@ func (s *PgStore) Visits(ctx context.Context, petID uuid.UUID, f Filter, after *
 	return out, nil
 }
 
+// Vaccinations lists the pet's vaccinations that match the filter (BR-82).
+func (s *PgStore) Vaccinations(ctx context.Context, petID uuid.UUID, f Filter, after *Cursor, limit int) ([]Item, error) {
+	arg := repository.ListTimelineVaccinationsParams{PetID: petID, FromOn: f.From, ToOn: f.To, RowLimit: int32(limit)} //nolint:gosec // limit <= 101
+	if f.Query != "" {
+		arg.Search = pgtype.Text{String: likeEscaper.Replace(f.Query), Valid: true}
+	}
+	if after != nil {
+		arg.AfterOn = &after.On
+		arg.AfterID = &after.ID
+	}
+	rows, err := s.q.ListTimelineVaccinations(ctx, arg)
+	if err != nil {
+		return nil, fmt.Errorf("timeline: list vaccinations: %w", err)
+	}
+	out := make([]Item, len(rows))
+	for i, r := range rows {
+		summary := ""
+		if r.NextDueOn != nil {
+			summary = "Next due " + r.NextDueOn.Format(dateLayout)
+		}
+		out[i] = Item{ID: r.ID, Type: typeVaccination, OccurredOn: r.GivenOn, Title: r.Vaccine, Summary: summary, CreatedBy: r.CreatedBy}
+	}
+	return out, nil
+}
+
 // Handler serves GET /api/v1/pets/{petId}/timeline.
 type Handler struct {
 	svc    *Service
@@ -171,8 +214,8 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	var f Filter
 	for _, v := range q["type"] {
 		for _, t := range strings.Split(v, ",") {
-			if t != typeVisit {
-				badRequest(w, "type must be one of: visit.")
+			if t != typeVisit && t != typeVaccination {
+				badRequest(w, "type must be one of: visit, vaccination.")
 				return
 			}
 			f.Types = append(f.Types, t)
