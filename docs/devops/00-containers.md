@@ -157,10 +157,11 @@ Copies the rest of the source (the build context is `api/`). `api/.dockerignore`
 ```dockerfile
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/... \
+    && rm /out/migrate
 ```
-Compiles the `server` and `worker` commands into `/out/`. `cmd/migrate` is a dev tool (`make migrate-up`) and is
-left out so the image stays under 40 MB.
+Compiles every command under `cmd/` into `/out/`, then removes `migrate`: it is a dev tool (`make migrate-up`) and
+is left out so the image stays under 40 MB.
 - `CGO_ENABLED=0` makes a **static** binary that does not need libc, which is what lets it run on
   `distroless/static`.
 - `GOOS=linux` builds for Linux whatever machine runs the build.
