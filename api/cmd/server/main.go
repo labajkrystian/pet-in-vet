@@ -83,7 +83,6 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 
 	vaccinationsHandler := vaccinations.NewHandler(vaccinations.NewService(vaccinations.NewPgStore(pool)), petsSvc, tokens)
 
-
 	timelineHandler := timeline.NewHandler(timeline.NewService(timeline.NewPgStore(pool)), petsSvc, tokens)
 
 	srv := &http.Server{
