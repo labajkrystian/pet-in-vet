@@ -13,6 +13,74 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const listTimelineVaccinations = `-- name: ListTimelineVaccinations :many
+SELECT id, given_on, vaccine, next_due_on, created_by FROM vaccinations
+WHERE pet_id = $1
+  AND ($2::date IS NULL OR given_on >= $2::date)
+  AND ($3::date IS NULL OR given_on <= $3::date)
+  AND ($4::text IS NULL
+       OR vaccine ILIKE '%' || $4::text || '%'
+       OR batch_number ILIKE '%' || $4::text || '%')
+  AND ($5::date IS NULL
+       OR (given_on, id) < ($5::date, $6::uuid))
+ORDER BY given_on DESC, id DESC
+LIMIT $7
+`
+
+type ListTimelineVaccinationsParams struct {
+	PetID    uuid.UUID
+	FromOn   *time.Time
+	ToOn     *time.Time
+	Search   pgtype.Text
+	AfterOn  *time.Time
+	AfterID  *uuid.UUID
+	RowLimit int32
+}
+
+type ListTimelineVaccinationsRow struct {
+	ID        uuid.UUID
+	GivenOn   time.Time
+	Vaccine   string
+	NextDueOn *time.Time
+	CreatedBy uuid.UUID
+}
+
+// The vaccination part of a pet's timeline. Uses vaccinations_pet_idx (pet_id, given_on DESC, id DESC). The search
+// text is matched with ILIKE against vaccine and batch number; the caller escapes the LIKE wildcards in it.
+func (q *Queries) ListTimelineVaccinations(ctx context.Context, arg ListTimelineVaccinationsParams) ([]ListTimelineVaccinationsRow, error) {
+	rows, err := q.db.Query(ctx, listTimelineVaccinations,
+		arg.PetID,
+		arg.FromOn,
+		arg.ToOn,
+		arg.Search,
+		arg.AfterOn,
+		arg.AfterID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTimelineVaccinationsRow{}
+	for rows.Next() {
+		var i ListTimelineVaccinationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.GivenOn,
+			&i.Vaccine,
+			&i.NextDueOn,
+			&i.CreatedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTimelineVisits = `-- name: ListTimelineVisits :many
 SELECT id, visited_on, type, reason, diagnosis, created_by FROM visits
 WHERE pet_id = $1

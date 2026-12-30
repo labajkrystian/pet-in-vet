@@ -57,7 +57,7 @@ export class TimelineService extends BaseService {
 
     /**
      * The pet\&#39;s history timeline
-     * Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits and weights; vaccinations and documents join it later. &#x60;type&#x60; keeps only those event types (comma-separated), &#x60;from&#x60; and &#x60;to&#x60; bound the event date (inclusive), &#x60;q&#x60; is a case-insensitive text search. 
+     * Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits and vaccinations and weights; documents join it later. &#x60;type&#x60; keeps only those event types (comma-separated), &#x60;from&#x60; and &#x60;to&#x60; bound the event date (inclusive), &#x60;q&#x60; is a case-insensitive text search. 
      * @endpoint get /api/v1/pets/{petId}/timeline
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

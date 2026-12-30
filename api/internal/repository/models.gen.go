@@ -112,6 +112,20 @@ type User struct {
 	EmailVerifiedAt *time.Time
 }
 
+type Vaccination struct {
+	ID          uuid.UUID
+	PetID       uuid.UUID
+	VisitID     *uuid.UUID
+	Vaccine     string
+	GivenOn     time.Time
+	BatchNumber string
+	NextDueOn   *time.Time
+	CreatedBy   uuid.UUID
+	UpdatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Vet struct {
 	ID          uuid.UUID
 	OwnerUserID uuid.UUID

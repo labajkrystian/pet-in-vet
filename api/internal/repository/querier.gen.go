@@ -20,6 +20,7 @@ type Querier interface {
 	DeleteClinic(ctx context.Context, arg DeleteClinicParams) (int64, error)
 	DeletePetMember(ctx context.Context, arg DeletePetMemberParams) (int64, error)
 	DeleteTreatment(ctx context.Context, arg DeleteTreatmentParams) (int64, error)
+	DeleteVaccination(ctx context.Context, arg DeleteVaccinationParams) (int64, error)
 	DeleteVet(ctx context.Context, arg DeleteVetParams) (int64, error)
 	DeleteVisit(ctx context.Context, arg DeleteVisitParams) (int64, error)
 	DeleteWeightEntry(ctx context.Context, arg DeleteWeightEntryParams) (int64, error)
@@ -32,6 +33,7 @@ type Querier interface {
 	GetTreatmentForVisit(ctx context.Context, arg GetTreatmentForVisitParams) (Treatment, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	GetVaccinationForPet(ctx context.Context, arg GetVaccinationForPetParams) (Vaccination, error)
 	GetVetForOwner(ctx context.Context, arg GetVetForOwnerParams) (Vet, error)
 	GetVisitForPet(ctx context.Context, arg GetVisitForPetParams) (Visit, error)
 	GetWeightEntryForPet(ctx context.Context, arg GetWeightEntryForPetParams) (WeightEntry, error)
@@ -41,6 +43,7 @@ type Querier interface {
 	InsertPetMember(ctx context.Context, arg InsertPetMemberParams) error
 	InsertPetMemberIfAbsent(ctx context.Context, arg InsertPetMemberIfAbsentParams) (int64, error)
 	InsertTreatment(ctx context.Context, arg InsertTreatmentParams) (Treatment, error)
+	InsertVaccination(ctx context.Context, arg InsertVaccinationParams) (Vaccination, error)
 	InsertVet(ctx context.Context, arg InsertVetParams) (Vet, error)
 	InsertVisit(ctx context.Context, arg InsertVisitParams) (Visit, error)
 	InsertWeightEntry(ctx context.Context, arg InsertWeightEntryParams) (WeightEntry, error)
@@ -50,6 +53,9 @@ type Querier interface {
 	ListPendingPetInvites(ctx context.Context, arg ListPendingPetInvitesParams) ([]PetInvite, error)
 	ListPetMembers(ctx context.Context, petID uuid.UUID) ([]ListPetMembersRow, error)
 	ListPetsForMember(ctx context.Context, arg ListPetsForMemberParams) ([]ListPetsForMemberRow, error)
+	// The vaccination part of a pet's timeline. Uses vaccinations_pet_idx (pet_id, given_on DESC, id DESC). The search
+	// text is matched with ILIKE against vaccine and batch number; the caller escapes the LIKE wildcards in it.
+	ListTimelineVaccinations(ctx context.Context, arg ListTimelineVaccinationsParams) ([]ListTimelineVaccinationsRow, error)
 	// The visit part of a pet's timeline. Uses visits_pet_idx (pet_id, visited_on DESC, id DESC). The search text is
 	// matched with ILIKE; the caller escapes the LIKE wildcards in it.
 	ListTimelineVisits(ctx context.Context, arg ListTimelineVisitsParams) ([]ListTimelineVisitsRow, error)
@@ -57,6 +63,7 @@ type Querier interface {
 	// gram value; the caller escapes the LIKE wildcards in it.
 	ListTimelineWeights(ctx context.Context, arg ListTimelineWeightsParams) ([]ListTimelineWeightsRow, error)
 	ListTreatmentsForVisit(ctx context.Context, arg ListTreatmentsForVisitParams) ([]Treatment, error)
+	ListVaccinationsForPet(ctx context.Context, arg ListVaccinationsForPetParams) ([]Vaccination, error)
 	ListVetsForOwner(ctx context.Context, arg ListVetsForOwnerParams) ([]Vet, error)
 	ListVisitsForPet(ctx context.Context, arg ListVisitsForPetParams) ([]Visit, error)
 	ListWeightEntriesForPet(ctx context.Context, arg ListWeightEntriesForPetParams) ([]WeightEntry, error)
@@ -75,6 +82,7 @@ type Querier interface {
 	UpdatePetMemberRole(ctx context.Context, arg UpdatePetMemberRoleParams) (int64, error)
 	UpdateTreatment(ctx context.Context, arg UpdateTreatmentParams) (Treatment, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
+	UpdateVaccination(ctx context.Context, arg UpdateVaccinationParams) (Vaccination, error)
 	UpdateVet(ctx context.Context, arg UpdateVetParams) (Vet, error)
 	UpdateVisit(ctx context.Context, arg UpdateVisitParams) (Visit, error)
 	UpdateWeightEntry(ctx context.Context, arg UpdateWeightEntryParams) (WeightEntry, error)

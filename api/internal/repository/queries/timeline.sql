@@ -29,3 +29,18 @@ WHERE pet_id = @pet_id
        OR (measured_on, id) < (sqlc.narg('after_on')::date, sqlc.narg('after_id')::uuid))
 ORDER BY measured_on DESC, id DESC
 LIMIT @row_limit;
+
+-- name: ListTimelineVaccinations :many
+-- The vaccination part of a pet's timeline. Uses vaccinations_pet_idx (pet_id, given_on DESC, id DESC). The search
+-- text is matched with ILIKE against vaccine and batch number; the caller escapes the LIKE wildcards in it.
+SELECT id, given_on, vaccine, next_due_on, created_by FROM vaccinations
+WHERE pet_id = @pet_id
+  AND (sqlc.narg('from_on')::date IS NULL OR given_on >= sqlc.narg('from_on')::date)
+  AND (sqlc.narg('to_on')::date IS NULL OR given_on <= sqlc.narg('to_on')::date)
+  AND (sqlc.narg('search')::text IS NULL
+       OR vaccine ILIKE '%' || sqlc.narg('search')::text || '%'
+       OR batch_number ILIKE '%' || sqlc.narg('search')::text || '%')
+  AND (sqlc.narg('after_on')::date IS NULL
+       OR (given_on, id) < (sqlc.narg('after_on')::date, sqlc.narg('after_id')::uuid))
+ORDER BY given_on DESC, id DESC
+LIMIT @row_limit;

@@ -266,6 +266,85 @@ func TestTimelineIncludesWeights(t *testing.T) {
 	assert.Equal(t, []string{w2}, ids(body))
 }
 
+func (e *env) vaccination(t *testing.T, u user, petID, on, vaccine, batch, nextDue string) string {
+	t.Helper()
+	var due any
+	if nextDue != "" {
+		due = nextDue
+	}
+	var id string
+	require.NoError(t, e.pool.QueryRow(context.Background(),
+		`INSERT INTO vaccinations (pet_id, given_on, vaccine, batch_number, next_due_on, created_by, updated_by) VALUES ($1, $2, $3, $4, $5, $6, $6) RETURNING id::text`,
+		petID, on, vaccine, batch, due, u.id).Scan(&id))
+	return id
+}
+
+// Vaccinations merge with visits in one newest-first list (BR-21, BR-82).
+func TestTimelineIncludesVaccinations(t *testing.T) {
+	e := newEnv(t)
+	alice := e.newUser(t)
+	petID := e.pet(t, alice, "", user{})
+	v1 := e.visit(t, alice, petID, "2024-01-10", "check-up", "Annual", "")
+	r1 := e.vaccination(t, alice, petID, "2024-03-05", "Rabies", "LOT-77", "2025-03-05")
+	v2 := e.visit(t, alice, petID, "2024-06-01", "illness", "Vomiting", "")
+	r2 := e.vaccination(t, alice, petID, "2024-09-01", "Distemper", "", "")
+	other := e.pet(t, alice, "", user{})
+	e.vaccination(t, alice, other, "2024-12-01", "Other pet", "", "")
+
+	st, body, _ := e.get(t, alice.token, petID, nil)
+	require.Equal(t, http.StatusOK, st)
+	assert.Equal(t, []string{r2, v2, r1, v1}, ids(body))
+	items := body["items"].([]any)
+	rabies := items[2].(map[string]any)
+	assert.Equal(t, "vaccination", rabies["type"])
+	assert.Equal(t, "2024-03-05", rabies["occurredOn"])
+	assert.Equal(t, "Rabies", rabies["title"])
+	assert.Equal(t, "Next due 2025-03-05", rabies["summary"])
+	assert.Equal(t, alice.id.String(), rabies["createdBy"])
+	assert.NotContains(t, items[0], "summary")
+	assert.NotContains(t, rabies, "visitType")
+
+	// type filter, date range and text search (vaccine and batch number)
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"type": {"vaccination"}})
+	assert.Equal(t, []string{r2, r1}, ids(body))
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"type": {"visit"}})
+	assert.Equal(t, []string{v2, v1}, ids(body))
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"type": {"visit,vaccination"}, "from": {"2024-03-05"}, "to": {"2024-06-01"}})
+	assert.Equal(t, []string{v2, r1}, ids(body))
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"q": {"lot-77"}})
+	assert.Equal(t, []string{r1}, ids(body))
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"q": {"distem"}})
+	assert.Equal(t, []string{r2}, ids(body))
+
+	// cursor pagination walks both sources once, in order
+	var got []string
+	cursor := ""
+	for range 5 {
+		q := url.Values{"limit": {"3"}}
+		if cursor != "" {
+			q.Set("cursor", cursor)
+		}
+		_, body, _ := e.get(t, alice.token, petID, q)
+		got = append(got, ids(body)...)
+		next, ok := body["page"].(map[string]any)["nextCursor"].(string)
+		if !ok {
+			break
+		}
+		cursor = next
+	}
+	assert.Equal(t, []string{r2, v2, r1, v1}, got)
+
+	// a vaccination and a visit on the same date are ordered by id descending (BR-79)
+	a := e.visit(t, alice, petID, "2025-05-05", "dental", "", "")
+	b := e.vaccination(t, alice, petID, "2025-05-05", "Same day", "", "")
+	_, body, _ = e.get(t, alice.token, petID, url.Values{"from": {"2025-05-05"}})
+	want := []string{a, b}
+	if a < b {
+		want = []string{b, a}
+	}
+	assert.Equal(t, want, ids(body))
+}
+
 func TestVisitsIndexExists(t *testing.T) {
 	e := newEnv(t)
 	var def string
