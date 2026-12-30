@@ -105,14 +105,17 @@ func (e PetSex) Valid() bool {
 
 // Defines values for TimelineItemType.
 const (
-	TimelineItemTypeDocument TimelineItemType = "document"
-	TimelineItemTypeVisit    TimelineItemType = "visit"
+	TimelineItemTypeDocument    TimelineItemType = "document"
+	TimelineItemTypeVaccination TimelineItemType = "vaccination"
+	TimelineItemTypeVisit       TimelineItemType = "visit"
 )
 
 // Valid indicates whether the value is a known member of the TimelineItemType enum.
 func (e TimelineItemType) Valid() bool {
 	switch e {
 	case TimelineItemTypeDocument:
+		return true
+	case TimelineItemTypeVaccination:
 		return true
 	case TimelineItemTypeVisit:
 		return true
@@ -535,10 +538,10 @@ type TimelineItem struct {
 	Id         openapi_types.UUID `json:"id"`
 	OccurredOn openapi_types.Date `json:"occurredOn"`
 
-	// Summary Longer text such as the diagnosis, or the kind of a document.
+	// Summary Longer text such as the diagnosis; for a vaccination "Next due YYYY-MM-DD"; for a document its kind.
 	Summary *string `json:"summary,omitempty"`
 
-	// Title Short label; for a visit its reason, or else its type; for a document its file name.
+	// Title Short label; for a visit its reason, or else its type; for a vaccination the vaccine; for a document its file name.
 	Title     string           `json:"title"`
 	Type      TimelineItemType `json:"type"`
 	VisitType *VisitType       `json:"visitType,omitempty"`
@@ -609,6 +612,49 @@ type User struct {
 	DisplayName string              `json:"displayName"`
 	Email       openapi_types.Email `json:"email"`
 	Id          openapi_types.UUID  `json:"id"`
+}
+
+// Vaccination defines model for Vaccination.
+type Vaccination struct {
+	BatchNumber string              `json:"batchNumber"`
+	CreatedAt   time.Time           `json:"createdAt"`
+	CreatedBy   openapi_types.UUID  `json:"createdBy"`
+	GivenOn     openapi_types.Date  `json:"givenOn"`
+	Id          openapi_types.UUID  `json:"id"`
+	NextDueOn   *openapi_types.Date `json:"nextDueOn,omitempty"`
+	PetId       openapi_types.UUID  `json:"petId"`
+	UpdatedAt   time.Time           `json:"updatedAt"`
+	UpdatedBy   openapi_types.UUID  `json:"updatedBy"`
+	Vaccine     string              `json:"vaccine"`
+
+	// VisitId The visit it was given at (optional).
+	VisitId *openapi_types.UUID `json:"visitId,omitempty"`
+}
+
+// VaccinationCreate defines model for VaccinationCreate.
+type VaccinationCreate struct {
+	BatchNumber *string             `json:"batchNumber,omitempty"`
+	GivenOn     openapi_types.Date  `json:"givenOn"`
+	NextDueOn   *openapi_types.Date `json:"nextDueOn,omitempty"`
+	Vaccine     string              `json:"vaccine"`
+	VisitId     *openapi_types.UUID `json:"visitId,omitempty"`
+}
+
+// VaccinationList defines model for VaccinationList.
+type VaccinationList struct {
+	Items []Vaccination `json:"items"`
+
+	// Page Cursor pagination state, returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// VaccinationUpdate defines model for VaccinationUpdate.
+type VaccinationUpdate struct {
+	BatchNumber *string             `json:"batchNumber,omitempty"`
+	GivenOn     *openapi_types.Date `json:"givenOn,omitempty"`
+	NextDueOn   *openapi_types.Date `json:"nextDueOn"`
+	Vaccine     *string             `json:"vaccine,omitempty"`
+	VisitId     *openapi_types.UUID `json:"visitId"`
 }
 
 // Vet defines model for Vet.
@@ -732,6 +778,9 @@ type RefreshTokenHeader = string
 
 // TreatmentId defines model for TreatmentId.
 type TreatmentId = openapi_types.UUID
+
+// VaccinationId defines model for VaccinationId.
+type VaccinationId = openapi_types.UUID
 
 // VetId defines model for VetId.
 type VetId = openapi_types.UUID
@@ -862,6 +911,15 @@ type GetPetTimelineParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListVaccinationsParams defines parameters for ListVaccinations.
+type ListVaccinationsParams struct {
+	// Cursor Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListVisitsParams defines parameters for ListVisits.
 type ListVisitsParams struct {
 	// Cursor Opaque cursor from `page.nextCursor` of the previous page. Omit it for the first page.
@@ -933,6 +991,12 @@ type InvitePetMemberJSONRequestBody = InviteCreate
 
 // UpdatePetMemberJSONRequestBody defines body for UpdatePetMember for application/json ContentType.
 type UpdatePetMemberJSONRequestBody = MemberUpdate
+
+// CreateVaccinationJSONRequestBody defines body for CreateVaccination for application/json ContentType.
+type CreateVaccinationJSONRequestBody = VaccinationCreate
+
+// UpdateVaccinationJSONRequestBody defines body for UpdateVaccination for application/json ContentType.
+type UpdateVaccinationJSONRequestBody = VaccinationUpdate
 
 // CreateVisitJSONRequestBody defines body for CreateVisit for application/json ContentType.
 type CreateVisitJSONRequestBody = VisitCreate
@@ -1047,6 +1111,21 @@ type ServerInterface interface {
 	// GetPetTimeline The pet's history timeline
 	// (GET /api/v1/pets/{petId}/timeline)
 	GetPetTimeline(w http.ResponseWriter, r *http.Request, petId PetId, params GetPetTimelineParams)
+	// ListVaccinations List a pet's vaccinations
+	// (GET /api/v1/pets/{petId}/vaccinations)
+	ListVaccinations(w http.ResponseWriter, r *http.Request, petId PetId, params ListVaccinationsParams)
+	// CreateVaccination Record a vaccination
+	// (POST /api/v1/pets/{petId}/vaccinations)
+	CreateVaccination(w http.ResponseWriter, r *http.Request, petId PetId)
+	// DeleteVaccination Delete a vaccination
+	// (DELETE /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+	DeleteVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId)
+	// GetVaccination Get a vaccination
+	// (GET /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+	GetVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId)
+	// UpdateVaccination Update a vaccination
+	// (PATCH /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+	UpdateVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId)
 	// ListVisits List a pet's visits
 	// (GET /api/v1/pets/{petId}/visits)
 	ListVisits(w http.ResponseWriter, r *http.Request, petId PetId, params ListVisitsParams)
@@ -1286,6 +1365,36 @@ func (_ Unimplemented) UpdatePetMember(w http.ResponseWriter, r *http.Request, p
 // GetPetTimeline The pet's history timeline
 // (GET /api/v1/pets/{petId}/timeline)
 func (_ Unimplemented) GetPetTimeline(w http.ResponseWriter, r *http.Request, petId PetId, params GetPetTimelineParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListVaccinations List a pet's vaccinations
+// (GET /api/v1/pets/{petId}/vaccinations)
+func (_ Unimplemented) ListVaccinations(w http.ResponseWriter, r *http.Request, petId PetId, params ListVaccinationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateVaccination Record a vaccination
+// (POST /api/v1/pets/{petId}/vaccinations)
+func (_ Unimplemented) CreateVaccination(w http.ResponseWriter, r *http.Request, petId PetId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteVaccination Delete a vaccination
+// (DELETE /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+func (_ Unimplemented) DeleteVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVaccination Get a vaccination
+// (GET /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+func (_ Unimplemented) GetVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateVaccination Update a vaccination
+// (PATCH /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+func (_ Unimplemented) UpdateVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2455,6 +2564,192 @@ func (siw *ServerInterfaceWrapper) GetPetTimeline(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListVaccinations operation middleware
+func (siw *ServerInterfaceWrapper) ListVaccinations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListVaccinationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVaccinations(w, r, petId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateVaccination operation middleware
+func (siw *ServerInterfaceWrapper) CreateVaccination(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateVaccination(w, r, petId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteVaccination operation middleware
+func (siw *ServerInterfaceWrapper) DeleteVaccination(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "vaccinationId" -------------
+	var vaccinationId VaccinationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "vaccinationId", chi.URLParam(r, "vaccinationId"), &vaccinationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "vaccinationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteVaccination(w, r, petId, vaccinationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVaccination operation middleware
+func (siw *ServerInterfaceWrapper) GetVaccination(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "vaccinationId" -------------
+	var vaccinationId VaccinationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "vaccinationId", chi.URLParam(r, "vaccinationId"), &vaccinationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "vaccinationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVaccination(w, r, petId, vaccinationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateVaccination operation middleware
+func (siw *ServerInterfaceWrapper) UpdateVaccination(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "petId" -------------
+	var petId PetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "petId", chi.URLParam(r, "petId"), &petId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "petId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "vaccinationId" -------------
+	var vaccinationId VaccinationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "vaccinationId", chi.URLParam(r, "vaccinationId"), &vaccinationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "vaccinationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateVaccination(w, r, petId, vaccinationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListVisits operation middleware
 func (siw *ServerInterfaceWrapper) ListVisits(w http.ResponseWriter, r *http.Request) {
 
@@ -3219,6 +3514,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/v1/pets/{petId}/documents/{documentId}/download-url", wrapper.GetDocumentDownloadUrl)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/pets/{petId}/vaccinations", wrapper.ListVaccinations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/pets/{petId}/vaccinations", wrapper.CreateVaccination)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/pets/{petId}/vaccinations/{vaccinationId}", wrapper.DeleteVaccination)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/pets/{petId}/vaccinations/{vaccinationId}", wrapper.GetVaccination)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/api/v1/pets/{petId}/vaccinations/{vaccinationId}", wrapper.UpdateVaccination)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/v1/pets/{petId}/visits", wrapper.ListVisits)
@@ -6111,6 +6421,484 @@ func (response GetPetTimeline500ApplicationProblemPlusJSONResponse) VisitGetPetT
 	return err
 }
 
+type ListVaccinationsRequestObject struct {
+	PetId  PetId `json:"petId"`
+	Params ListVaccinationsParams
+}
+
+type ListVaccinationsResponseObject interface {
+	VisitListVaccinationsResponse(w http.ResponseWriter) error
+}
+
+type ListVaccinations200JSONResponse VaccinationList
+
+func (response ListVaccinations200JSONResponse) VisitListVaccinationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVaccinations400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListVaccinations400ApplicationProblemPlusJSONResponse) VisitListVaccinationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVaccinations401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListVaccinations401ApplicationProblemPlusJSONResponse) VisitListVaccinationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVaccinations404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListVaccinations404ApplicationProblemPlusJSONResponse) VisitListVaccinationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVaccinations500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListVaccinations500ApplicationProblemPlusJSONResponse) VisitListVaccinationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaccinationRequestObject struct {
+	PetId PetId `json:"petId"`
+	Body  *CreateVaccinationJSONRequestBody
+}
+
+type CreateVaccinationResponseObject interface {
+	VisitCreateVaccinationResponse(w http.ResponseWriter) error
+}
+
+type CreateVaccination201JSONResponse Vaccination
+
+func (response CreateVaccination201JSONResponse) VisitCreateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaccination400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVaccination400ApplicationProblemPlusJSONResponse) VisitCreateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaccination401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVaccination401ApplicationProblemPlusJSONResponse) VisitCreateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaccination403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVaccination403ApplicationProblemPlusJSONResponse) VisitCreateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaccination404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVaccination404ApplicationProblemPlusJSONResponse) VisitCreateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaccination422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVaccination422ApplicationProblemPlusJSONResponse) VisitCreateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaccination500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response CreateVaccination500ApplicationProblemPlusJSONResponse) VisitCreateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVaccinationRequestObject struct {
+	PetId         PetId         `json:"petId"`
+	VaccinationId VaccinationId `json:"vaccinationId"`
+}
+
+type DeleteVaccinationResponseObject interface {
+	VisitDeleteVaccinationResponse(w http.ResponseWriter) error
+}
+
+type DeleteVaccination204Response struct {
+}
+
+func (response DeleteVaccination204Response) VisitDeleteVaccinationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteVaccination401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteVaccination401ApplicationProblemPlusJSONResponse) VisitDeleteVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVaccination403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteVaccination403ApplicationProblemPlusJSONResponse) VisitDeleteVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVaccination404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteVaccination404ApplicationProblemPlusJSONResponse) VisitDeleteVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVaccination500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteVaccination500ApplicationProblemPlusJSONResponse) VisitDeleteVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVaccinationRequestObject struct {
+	PetId         PetId         `json:"petId"`
+	VaccinationId VaccinationId `json:"vaccinationId"`
+}
+
+type GetVaccinationResponseObject interface {
+	VisitGetVaccinationResponse(w http.ResponseWriter) error
+}
+
+type GetVaccination200JSONResponse Vaccination
+
+func (response GetVaccination200JSONResponse) VisitGetVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVaccination401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetVaccination401ApplicationProblemPlusJSONResponse) VisitGetVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVaccination404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetVaccination404ApplicationProblemPlusJSONResponse) VisitGetVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVaccination500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response GetVaccination500ApplicationProblemPlusJSONResponse) VisitGetVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaccinationRequestObject struct {
+	PetId         PetId         `json:"petId"`
+	VaccinationId VaccinationId `json:"vaccinationId"`
+	Body          *UpdateVaccinationJSONRequestBody
+}
+
+type UpdateVaccinationResponseObject interface {
+	VisitUpdateVaccinationResponse(w http.ResponseWriter) error
+}
+
+type UpdateVaccination200JSONResponse Vaccination
+
+func (response UpdateVaccination200JSONResponse) VisitUpdateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaccination400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVaccination400ApplicationProblemPlusJSONResponse) VisitUpdateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaccination401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVaccination401ApplicationProblemPlusJSONResponse) VisitUpdateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaccination403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVaccination403ApplicationProblemPlusJSONResponse) VisitUpdateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaccination404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVaccination404ApplicationProblemPlusJSONResponse) VisitUpdateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaccination422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVaccination422ApplicationProblemPlusJSONResponse) VisitUpdateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaccination500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateVaccination500ApplicationProblemPlusJSONResponse) VisitUpdateVaccinationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalErrorApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListVisitsRequestObject struct {
 	PetId  PetId `json:"petId"`
 	Params ListVisitsParams
@@ -7498,6 +8286,21 @@ type StrictServerInterface interface {
 	// GetPetTimeline The pet's history timeline
 	// (GET /api/v1/pets/{petId}/timeline)
 	GetPetTimeline(ctx context.Context, request GetPetTimelineRequestObject) (GetPetTimelineResponseObject, error)
+	// ListVaccinations List a pet's vaccinations
+	// (GET /api/v1/pets/{petId}/vaccinations)
+	ListVaccinations(ctx context.Context, request ListVaccinationsRequestObject) (ListVaccinationsResponseObject, error)
+	// CreateVaccination Record a vaccination
+	// (POST /api/v1/pets/{petId}/vaccinations)
+	CreateVaccination(ctx context.Context, request CreateVaccinationRequestObject) (CreateVaccinationResponseObject, error)
+	// DeleteVaccination Delete a vaccination
+	// (DELETE /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+	DeleteVaccination(ctx context.Context, request DeleteVaccinationRequestObject) (DeleteVaccinationResponseObject, error)
+	// GetVaccination Get a vaccination
+	// (GET /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+	GetVaccination(ctx context.Context, request GetVaccinationRequestObject) (GetVaccinationResponseObject, error)
+	// UpdateVaccination Update a vaccination
+	// (PATCH /api/v1/pets/{petId}/vaccinations/{vaccinationId})
+	UpdateVaccination(ctx context.Context, request UpdateVaccinationRequestObject) (UpdateVaccinationResponseObject, error)
 	// ListVisits List a pet's visits
 	// (GET /api/v1/pets/{petId}/visits)
 	ListVisits(ctx context.Context, request ListVisitsRequestObject) (ListVisitsResponseObject, error)
@@ -8519,6 +9322,154 @@ func (sh *strictHandler) GetPetTimeline(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ListVaccinations operation middleware
+func (sh *strictHandler) ListVaccinations(w http.ResponseWriter, r *http.Request, petId PetId, params ListVaccinationsParams) {
+	var request ListVaccinationsRequestObject
+
+	request.PetId = petId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListVaccinations(ctx, request.(ListVaccinationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVaccinations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVaccinationsResponseObject); ok {
+		if err := validResponse.VisitListVaccinationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateVaccination operation middleware
+func (sh *strictHandler) CreateVaccination(w http.ResponseWriter, r *http.Request, petId PetId) {
+	var request CreateVaccinationRequestObject
+
+	request.PetId = petId
+
+	var body CreateVaccinationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateVaccination(ctx, request.(CreateVaccinationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateVaccination")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateVaccinationResponseObject); ok {
+		if err := validResponse.VisitCreateVaccinationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteVaccination operation middleware
+func (sh *strictHandler) DeleteVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId) {
+	var request DeleteVaccinationRequestObject
+
+	request.PetId = petId
+	request.VaccinationId = vaccinationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteVaccination(ctx, request.(DeleteVaccinationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteVaccination")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteVaccinationResponseObject); ok {
+		if err := validResponse.VisitDeleteVaccinationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVaccination operation middleware
+func (sh *strictHandler) GetVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId) {
+	var request GetVaccinationRequestObject
+
+	request.PetId = petId
+	request.VaccinationId = vaccinationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVaccination(ctx, request.(GetVaccinationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVaccination")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVaccinationResponseObject); ok {
+		if err := validResponse.VisitGetVaccinationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateVaccination operation middleware
+func (sh *strictHandler) UpdateVaccination(w http.ResponseWriter, r *http.Request, petId PetId, vaccinationId VaccinationId) {
+	var request UpdateVaccinationRequestObject
+
+	request.PetId = petId
+	request.VaccinationId = vaccinationId
+
+	var body UpdateVaccinationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateVaccination(ctx, request.(UpdateVaccinationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateVaccination")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateVaccinationResponseObject); ok {
+		if err := validResponse.VisitUpdateVaccinationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListVisits operation middleware
 func (sh *strictHandler) ListVisits(w http.ResponseWriter, r *http.Request, petId PetId, params ListVisitsParams) {
 	var request ListVisitsRequestObject
@@ -8960,151 +9911,159 @@ func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
