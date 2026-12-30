@@ -17,6 +17,11 @@ export const PETS_ROUTES: Routes = [
     loadComponent: () => import('./pet-form-page').then((m) => m.PetFormPage),
   },
   {
+    path: ':petId/health',
+    title: 'Health · petInVet',
+    loadComponent: () => import('./pet-health-page').then((m) => m.PetHealthPage),
+  },
+  {
     path: ':petId',
     title: 'Pet · petInVet',
     loadComponent: () => import('./pet-profile-page').then((m) => m.PetProfilePage),

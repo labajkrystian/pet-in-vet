@@ -62,6 +62,9 @@ import { petInitial } from './pet-initial';
         }
       </dl>
       </app-card>
+      <div class="actions">
+        <a mat-stroked-button routerLink="health">Vaccinations &amp; weight</a>
+      </div>
       @if (canEdit(p)) {
         <div class="actions">
           <a mat-stroked-button routerLink="edit">Edit</a>
