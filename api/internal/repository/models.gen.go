@@ -173,3 +173,15 @@ type Visit struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
+
+type WeightEntry struct {
+	ID          uuid.UUID
+	PetID       uuid.UUID
+	VisitID     *uuid.UUID
+	MeasuredOn  time.Time
+	WeightGrams int32
+	CreatedBy   uuid.UUID
+	UpdatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}

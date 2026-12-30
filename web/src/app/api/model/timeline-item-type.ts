@@ -13,6 +13,8 @@ export enum TimelineItemType {
 
     Visit = 'visit',
 
-    Vaccination = 'vaccination'
+    Vaccination = 'vaccination',
+
+    Weight = 'weight'
 }
 

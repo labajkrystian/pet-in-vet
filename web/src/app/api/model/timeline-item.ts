@@ -28,6 +28,10 @@ export interface TimelineItem {
     summary?: string;
     visitType?: VisitType;
     /**
+     * The weight in grams, for a weight item.
+     */
+    weightGrams?: number;
+    /**
      * Who logged the entry (BR-12).
      */
     createdBy: string;

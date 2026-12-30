@@ -14,4 +14,6 @@ export * from './vaccinations.service';
 import { VaccinationsService } from './vaccinations.service';
 export * from './visits.service';
 import { VisitsService } from './visits.service';
-export const APIS = [AuthService, ClinicsService, PetsService, SharingService, SystemService, TimelineService, VaccinationsService, VisitsService];
+export * from './weights.service';
+import { WeightsService } from './weights.service';
+export const APIS = [AuthService, ClinicsService, PetsService, SharingService, SystemService, TimelineService, VaccinationsService, VisitsService, WeightsService];
