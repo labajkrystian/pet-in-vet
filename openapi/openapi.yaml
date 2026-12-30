@@ -39,6 +39,8 @@ tags:
     description: A pet's vaccinations. Members read; owners and editors write.
   - name: visits
     description: A pet's vet visits and the treatments prescribed at them. Members read; owners and editors write.
+  - name: weights
+    description: A pet's weight entries in integer grams. Members read; owners and editors write.
   - name: sharing
     description: Share a pet with other people through members, roles and email invites.
 paths:
@@ -600,7 +602,7 @@ paths:
       summary: The pet's history timeline
       description: |
         Any member can read; non-members get 404. Newest event first (BR-21). For now the timeline holds visits and
-        vaccinations; weights and documents join it later. `type` keeps only those event types (comma-separated),
+        vaccinations and weights; documents join it later. `type` keeps only those event types (comma-separated),
         `from` and `to` bound the event date (inclusive), `q` is a case-insensitive text search.
       tags: [timeline]
       parameters:
@@ -735,6 +737,101 @@ paths:
       responses:
         '204':
           description: The vaccination is deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/weights:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+    get:
+      operationId: listWeightEntries
+      summary: List a pet's weight entries
+      description: Any member can read. Newest measurement first, so a client can draw the weight chart.
+      tags: [weights]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of weight entries.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeightEntryList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createWeightEntry
+      summary: Record a weight
+      description: Owners and editors only. Weight is integer grams (BR-20). `visitId` links the entry to a visit of the pet.
+      tags: [weights]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WeightEntryCreate' }
+      responses:
+        '201':
+          description: The weight was recorded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeightEntry' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/pets/{petId}/weights/{weightId}:
+    parameters:
+      - $ref: '#/components/parameters/PetId'
+      - $ref: '#/components/parameters/WeightId'
+    get:
+      operationId: getWeightEntry
+      summary: Get a weight entry
+      description: Any member can read.
+      tags: [weights]
+      responses:
+        '200':
+          description: The weight entry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeightEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateWeightEntry
+      summary: Change a weight entry
+      description: Owners and editors only. Omitted fields stay as they are; `visitId` null unlinks the visit.
+      tags: [weights]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WeightEntryUpdate' }
+      responses:
+        '200':
+          description: The updated weight entry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeightEntry' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: deleteWeightEntry
+      summary: Delete a weight entry
+      description: Owners and editors only. Hard delete (BR-13).
+      tags: [weights]
+      responses:
+        '204':
+          description: The weight entry is deleted.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -1060,6 +1157,11 @@ components:
       schema: { type: string, format: uuid }
     VisitId:
       name: visitId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    WeightId:
+      name: weightId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -1403,7 +1505,44 @@ components:
             - { type: 'null' }
     TimelineItemType:
       type: string
-      enum: [visit, vaccination]
+      enum: [visit, vaccination, weight]
+    WeightEntry:
+      type: object
+      required: [id, petId, measuredOn, weightGrams, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        petId: { type: string, format: uuid }
+        visitId: { description: 'The visit the weight was taken at, if any.', type: string, format: uuid }
+        measuredOn: { type: string, format: date }
+        weightGrams: { description: Weight in integer grams (BR-20)., type: integer, format: int32, minimum: 1 }
+        createdBy: { type: string, format: uuid }
+        updatedBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    WeightEntryCreate:
+      type: object
+      required: [measuredOn, weightGrams]
+      properties:
+        measuredOn: { type: string, format: date }
+        weightGrams: { type: integer, format: int32, minimum: 1, maximum: 500000 }
+        visitId: { type: string, format: uuid }
+    WeightEntryUpdate:
+      type: object
+      properties:
+        measuredOn: { type: string, format: date }
+        weightGrams: { type: integer, format: int32, minimum: 1, maximum: 500000 }
+        visitId:
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: 'null' }
+    WeightEntryList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/WeightEntry' }
+        page: { $ref: '#/components/schemas/PageInfo' }
     TimelineItem:
       type: object
       required: [id, type, occurredOn, title, createdBy]
@@ -1414,6 +1553,7 @@ components:
         title: { description: 'Short label; for a visit its reason, or else its type; for a vaccination the vaccine.', type: string }
         summary: { description: 'Longer text such as the diagnosis; for a vaccination "Next due YYYY-MM-DD".', type: string }
         visitType: { $ref: '#/components/schemas/VisitType' }
+        weightGrams: { description: 'The weight in grams, for a weight item.', type: integer, format: int32 }
         createdBy: { description: Who logged the entry (BR-12)., type: string, format: uuid }
     TimelineList:
       type: object
