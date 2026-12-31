@@ -35,10 +35,31 @@ func TestLoadDefaults(t *testing.T) {
 		SMTPPort:        1025,
 		MailFrom:        "petInVet <no-reply@petinvet.local>",
 		AppBaseURL:      "http://localhost:4200",
+		ReminderHourUTC: 7,
 
 		S3Endpoint: "http://localhost:9000", S3PublicEndpoint: "http://localhost:9000", S3Region: "us-east-1",
 		S3Bucket: "petinvet-documents", S3AccessKey: "ak", S3SecretKey: "sk",
 	}, cfg)
+}
+
+func TestLoadWorkerNeedsNoJWTSecret(t *testing.T) {
+	cfg, err := config.LoadWorker(env(map[string]string{"DATABASE_URL": validDB, "REMINDER_HOUR_UTC": "3", "REMINDER_RUN_ON_START": "true"}))
+	require.NoError(t, err)
+	assert.Equal(t, 3, cfg.ReminderHourUTC)
+	assert.True(t, cfg.ReminderRunOnStart)
+
+	_, err = config.Load(env(map[string]string{"DATABASE_URL": validDB}))
+	require.Error(t, err, "the API still requires JWT_SECRET")
+}
+
+func TestLoadWorkerRejectsBadReminderSettings(t *testing.T) {
+	for _, vars := range []map[string]string{
+		{"REMINDER_HOUR_UTC": "24"}, {"REMINDER_HOUR_UTC": "-1"}, {"REMINDER_HOUR_UTC": "x"}, {"REMINDER_RUN_ON_START": "maybe"},
+	} {
+		vars["DATABASE_URL"] = validDB
+		_, err := config.LoadWorker(env(vars))
+		require.Error(t, err, vars)
+	}
 }
 
 func TestLoadS3(t *testing.T) {

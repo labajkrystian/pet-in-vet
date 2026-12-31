@@ -32,6 +32,10 @@ type Config struct {
 	MailFrom     string
 	// AppBaseURL is the web app origin used in email links (no trailing slash).
 	AppBaseURL string
+	// ReminderHourUTC is the hour (0-23, UTC) the worker runs its daily reminder job.
+	ReminderHourUTC int
+	// ReminderRunOnStart makes the worker also run the job once at startup.
+	ReminderRunOnStart bool
 	// S3 settings for document storage (MinIO locally). S3PublicEndpoint is the address clients reach, used in
 	// presigned URLs; it defaults to S3Endpoint.
 	S3Endpoint       string
@@ -54,7 +58,12 @@ const (
 
 // Load reads the configuration through getenv (os.Getenv in production).
 // It returns an error listing every missing or invalid variable.
-func Load(getenv func(string) string) (Config, error) {
+func Load(getenv func(string) string) (Config, error) { return load(getenv, true) }
+
+// LoadWorker reads the configuration of cmd/worker: Load without the API-only JWT_SECRET.
+func LoadWorker(getenv func(string) string) (Config, error) { return load(getenv, false) }
+
+func load(getenv func(string) string, requireJWT bool) (Config, error) {
 	cfg := Config{
 		HTTPAddr:        DefaultHTTPAddr,
 		LogLevel:        slog.LevelInfo,
@@ -65,6 +74,7 @@ func Load(getenv func(string) string) (Config, error) {
 		SMTPPort:        1025,
 		MailFrom:        "petInVet <no-reply@petinvet.local>",
 		AppBaseURL:      "http://localhost:4200",
+		ReminderHourUTC: 7,
 		S3Endpoint:      "http://localhost:9000",
 		S3Region:        "us-east-1",
 		S3Bucket:        "petinvet-documents",
@@ -85,7 +95,7 @@ func Load(getenv func(string) string) (Config, error) {
 
 	// Never echo the secret in errors.
 	cfg.JWTSecret = strings.TrimSpace(getenv("JWT_SECRET"))
-	if len(cfg.JWTSecret) < MinJWTSecretLen {
+	if requireJWT && len(cfg.JWTSecret) < MinJWTSecretLen {
 		errs = append(errs, fmt.Errorf("JWT_SECRET is required and must be at least %d characters", MinJWTSecretLen))
 	}
 
@@ -126,6 +136,24 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("APP_BASE_URL must be an http:// or https:// URL"))
 	}
 
+	if v := strings.TrimSpace(getenv("REMINDER_HOUR_UTC")); v != "" {
+		h, err := strconv.Atoi(v)
+		if err != nil || h < 0 || h > 23 {
+			errs = append(errs, errors.New("REMINDER_HOUR_UTC must be a whole hour from 0 to 23"))
+		} else {
+			cfg.ReminderHourUTC = h
+		}
+	}
+	if v := strings.ToLower(strings.TrimSpace(getenv("REMINDER_RUN_ON_START"))); v != "" {
+		switch v {
+		case "true", "1":
+			cfg.ReminderRunOnStart = true
+		case "false", "0":
+		default:
+			errs = append(errs, errors.New("REMINDER_RUN_ON_START must be true or false"))
+		}
+	}
+
 	if v := strings.TrimRight(strings.TrimSpace(getenv("S3_ENDPOINT")), "/"); v != "" {
 		cfg.S3Endpoint = v
 	}
@@ -147,7 +175,7 @@ func Load(getenv func(string) string) (Config, error) {
 	// Never echo the keys in errors.
 	cfg.S3AccessKey = strings.TrimSpace(getenv("S3_ACCESS_KEY"))
 	cfg.S3SecretKey = strings.TrimSpace(getenv("S3_SECRET_KEY"))
-	if cfg.S3AccessKey == "" || cfg.S3SecretKey == "" {
+	if requireJWT && (cfg.S3AccessKey == "" || cfg.S3SecretKey == "") {
 		errs = append(errs, errors.New("S3_ACCESS_KEY and S3_SECRET_KEY are required"))
 	}
 

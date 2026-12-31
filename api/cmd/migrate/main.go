@@ -13,7 +13,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/labajkrystian/pet-in-vet/api/internal/db"
+	"github.com/labajkrystian/pet-in-vet/api/internal/dbmigrate"
 )
 
 func main() {
@@ -37,7 +37,7 @@ func run(args []string, getenv func(string) string, out io.Writer) error {
 		return errors.New("DATABASE_URL is required")
 	}
 
-	m, err := db.NewMigrator(databaseURL)
+	m, err := dbmigrate.NewMigrator(databaseURL)
 	if err != nil {
 		return err
 	}

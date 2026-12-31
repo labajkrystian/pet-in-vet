@@ -24,6 +24,7 @@ import (
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"github.com/labajkrystian/pet-in-vet/api/internal/db"
+	"github.com/labajkrystian/pet-in-vet/api/internal/dbmigrate"
 )
 
 // Image matches the postgres service in docker-compose.yml.
@@ -112,7 +113,7 @@ func NewMigratedPool(t testing.TB) *pgxpool.Pool {
 	t.Helper()
 	databaseURL := NewDatabase(t)
 
-	m, err := db.NewMigrator(databaseURL)
+	m, err := dbmigrate.NewMigrator(databaseURL)
 	require.NoError(t, err)
 	require.NoError(t, m.Up())
 	require.NoError(t, m.Close())

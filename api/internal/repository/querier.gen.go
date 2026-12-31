@@ -12,6 +12,9 @@ import (
 
 type Querier interface {
 	ArchivePet(ctx context.Context, arg ArchivePetParams) error
+	// Marks up to row_limit unsent, active reminders as emailed and returns them with what the email needs.
+	// FOR UPDATE SKIP LOCKED plus the emailed_at marker mean two workers never claim the same reminder.
+	ClaimReminderEmails(ctx context.Context, arg ClaimReminderEmailsParams) ([]ClaimReminderEmailsRow, error)
 	// Marks a live token as used and returns it. Succeeds once: an unknown, expired or used token returns no rows.
 	ConsumeEmailToken(ctx context.Context, arg ConsumeEmailTokenParams) (EmailToken, error)
 	CreateEmailToken(ctx context.Context, arg CreateEmailTokenParams) (EmailToken, error)
@@ -24,6 +27,9 @@ type Querier interface {
 	DeleteVet(ctx context.Context, arg DeleteVetParams) (int64, error)
 	DeleteVisit(ctx context.Context, arg DeleteVisitParams) (int64, error)
 	DeleteWeightEntry(ctx context.Context, arg DeleteWeightEntryParams) (int64, error)
+	// Creates a reminder for every opted-in member of every non-archived pet for each item due in
+	// [from_on, to_on]. Existing reminders are left alone (idempotent).
+	GenerateReminders(ctx context.Context, arg GenerateRemindersParams) (int64, error)
 	GetClinicForOwner(ctx context.Context, arg GetClinicForOwnerParams) (Clinic, error)
 	GetDocumentForPet(ctx context.Context, arg GetDocumentForPetParams) (Document, error)
 	GetPetForMember(ctx context.Context, arg GetPetForMemberParams) (GetPetForMemberRow, error)
@@ -83,6 +89,7 @@ type Querier interface {
 	RevokeRefreshToken(ctx context.Context, arg RevokeRefreshTokenParams) (RefreshToken, error)
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) (int64, error)
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) (int64, error)
+	UnclaimReminderEmail(ctx context.Context, id uuid.UUID) error
 	UpdateClinic(ctx context.Context, arg UpdateClinicParams) (Clinic, error)
 	UpdatePet(ctx context.Context, arg UpdatePetParams) (Pet, error)
 	UpdatePetMemberRole(ctx context.Context, arg UpdatePetMemberRoleParams) (int64, error)
