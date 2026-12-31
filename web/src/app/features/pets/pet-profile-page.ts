@@ -5,6 +5,7 @@ import { PetsService } from '../../api/api/pets.service';
 import { Pet } from '../../api/model/pet';
 import { PetRole } from '../../api/model/pet-role';
 import { problemMessage } from '../../core/auth/problem-message';
+import { DocumentsPanel } from './documents-panel';
 import { MembersPanel } from './members-panel';
 import { Card, Skeleton } from '../../shared/ui/ui';
 import { petInitial } from './pet-initial';
@@ -12,7 +13,7 @@ import { petInitial } from './pet-initial';
 @Component({
   selector: 'app-pet-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MembersPanel, Card, Skeleton],
+  imports: [RouterLink, MatButtonModule, MembersPanel, DocumentsPanel, Card, Skeleton],
   styleUrl: './pets.scss',
   template: `
     <a class="back" routerLink="/pets">← All pets</a>
@@ -84,6 +85,7 @@ import { petInitial } from './pet-initial';
           }
         </div>
       }
+      <app-card><app-documents-panel [petId]="p.id" [canEdit]="canEdit(p)" /></app-card>
       <app-card><app-members-panel [petId]="p.id" [role]="p.role" /></app-card>
     }
   `,

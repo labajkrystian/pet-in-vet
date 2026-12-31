@@ -47,7 +47,15 @@ async function flushMembers(http: HttpTestingController, owner = true): Promise<
     ],
     page: {},
   });
+  (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1/documents'))).flush({
+    items: [],
+    page: {},
+  });
   if (owner) {
+    (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1/visits'))).flush({
+      items: [],
+      page: {},
+    });
     (await vi.waitFor(() => http.expectOne('/api/v1/pets/p1/invites'))).flush({
       items: [],
       page: {},
