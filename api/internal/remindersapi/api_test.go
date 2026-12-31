@@ -1,4 +1,4 @@
-package reminders_test
+package remindersapi_test
 
 import (
 	"encoding/json"
@@ -15,7 +15,7 @@ import (
 
 	"github.com/labajkrystian/pet-in-vet/api/internal/auth"
 	"github.com/labajkrystian/pet-in-vet/api/internal/mail"
-	"github.com/labajkrystian/pet-in-vet/api/internal/reminders"
+	"github.com/labajkrystian/pet-in-vet/api/internal/remindersapi"
 )
 
 type apiEnv struct {
@@ -27,7 +27,7 @@ type apiEnv struct {
 func newAPIEnv(t *testing.T) *apiEnv {
 	f := newFixture(t)
 	tokens := auth.NewTokens("0123456789abcdef0123456789abcdef")
-	h := reminders.NewHandler(reminders.NewAPIService(reminders.NewPgAPIStore(f.pool)), tokens)
+	h := remindersapi.NewHandler(remindersapi.NewAPIService(remindersapi.NewPgAPIStore(f.pool)), tokens)
 	r := chi.NewRouter()
 	h.Routes(r)
 	return &apiEnv{f: f, router: r, tokens: tokens}

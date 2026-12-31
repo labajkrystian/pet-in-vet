@@ -22,7 +22,7 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/httpserver"
 	"github.com/labajkrystian/pet-in-vet/api/internal/mail"
 	"github.com/labajkrystian/pet-in-vet/api/internal/pets"
-	"github.com/labajkrystian/pet-in-vet/api/internal/reminders"
+	"github.com/labajkrystian/pet-in-vet/api/internal/remindersapi"
 	"github.com/labajkrystian/pet-in-vet/api/internal/repository"
 	"github.com/labajkrystian/pet-in-vet/api/internal/storage"
 	"github.com/labajkrystian/pet-in-vet/api/internal/timeline"
@@ -90,7 +90,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 
 	weightsHandler := weights.NewHandler(weights.NewService(weights.NewPgStore(pool)), petsSvc, tokens)
 
-	remindersHandler := reminders.NewHandler(reminders.NewAPIService(reminders.NewPgAPIStore(pool)), tokens)
+	remindersHandler := remindersapi.NewHandler(remindersapi.NewAPIService(remindersapi.NewPgAPIStore(pool)), tokens)
 
 	vaccinationsHandler := vaccinations.NewHandler(vaccinations.NewService(vaccinations.NewPgStore(pool)), petsSvc, tokens)
 

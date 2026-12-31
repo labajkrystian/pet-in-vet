@@ -1,4 +1,4 @@
-package reminders
+package remindersapi
 
 import (
 	"context"
