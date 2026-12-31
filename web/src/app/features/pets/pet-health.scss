@@ -1,0 +1,82 @@
+:host {
+  display: block;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: var(--piv-text-page);
+}
+
+h2 {
+  font-size: var(--piv-text-lg);
+  margin-top: var(--piv-space-6);
+}
+
+.back {
+  color: var(--piv-brand);
+  font-weight: 500;
+}
+
+.vaccines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--piv-space-3);
+}
+
+.vaccine-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--piv-space-3);
+}
+
+p {
+  margin: var(--piv-space-1) 0 0;
+}
+
+.vaccine[data-due='overdue'] app-card {
+  border-color: var(--piv-danger);
+  border-width: 2px;
+}
+
+.vaccine[data-due='soon'] app-card {
+  border-color: var(--piv-warning);
+  border-width: 2px;
+}
+
+.badge {
+  font-size: var(--piv-text-sm);
+  font-weight: 600;
+  padding: var(--piv-space-1) var(--piv-space-3);
+  border-radius: var(--piv-radius-pill);
+  border: 1px solid currentColor;
+}
+
+.badge.overdue {
+  color: var(--piv-danger);
+}
+
+.badge.soon {
+  color: var(--piv-ink);
+  border-color: var(--piv-warning);
+  background: var(--piv-surface-alt);
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+}
+
+.line {
+  fill: none;
+  stroke: var(--piv-brand);
+  stroke-width: 2;
+}
+
+.dot {
+  fill: var(--piv-brand);
+}
