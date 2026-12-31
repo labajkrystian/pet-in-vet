@@ -154,7 +154,7 @@ func (f *FCM) Send(ctx context.Context, d Device, m Message) error {
 			return fmt.Errorf("push: FCM request: %w", err)
 		}
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponse))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		switch {
 		case resp.StatusCode == http.StatusOK:
 			return nil
