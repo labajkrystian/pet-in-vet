@@ -25,6 +25,13 @@ server {
         return 200 '{"apiBaseUrl":"${API_BASE_URL}"}';
     }
 
+    # Universal links (iOS) need the association file served as JSON without a redirect.
+    location = /.well-known/apple-app-site-association {
+        default_type application/json;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+
     # Hashed build output from `ng build` (outputHashing: all): main-INGL3NP3.js, chunk-xxvwb-I4.js,
     # styles-RNCPLZ2N.css and media/roboto-latin-400-normal-LOX3CHMS.woff2. The name changes whenever the
     # content does, so browsers may keep these for a year. A missing hashed file is a real 404, never
