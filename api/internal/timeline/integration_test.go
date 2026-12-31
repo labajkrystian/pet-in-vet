@@ -195,7 +195,7 @@ func TestTimelineValidationAndAccess(t *testing.T) {
 	for name, q := range map[string]url.Values{
 		"bad limit":  {"limit": {"0"}},
 		"bad cursor": {"cursor": {"nope"}},
-		"bad type":   {"type": {"document"}},
+		"bad type":   {"type": {"invoice"}},
 		"bad from":   {"from": {"yesterday"}},
 		"bad range":  {"from": {"2025-02-01"}, "to": {"2025-01-01"}},
 	} {

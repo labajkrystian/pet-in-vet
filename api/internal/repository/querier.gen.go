@@ -31,6 +31,7 @@ type Querier interface {
 	// [from_on, to_on]. Existing reminders are left alone (idempotent).
 	GenerateReminders(ctx context.Context, arg GenerateRemindersParams) (int64, error)
 	GetClinicForOwner(ctx context.Context, arg GetClinicForOwnerParams) (Clinic, error)
+	GetDocumentForPet(ctx context.Context, arg GetDocumentForPetParams) (Document, error)
 	GetPetForMember(ctx context.Context, arg GetPetForMemberParams) (GetPetForMemberRow, error)
 	GetPetInviteByTokenHashForUpdate(ctx context.Context, tokenHash []byte) (PetInvite, error)
 	GetPetMemberRole(ctx context.Context, arg GetPetMemberRoleParams) (string, error)
@@ -44,6 +45,7 @@ type Querier interface {
 	GetVisitForPet(ctx context.Context, arg GetVisitForPetParams) (Visit, error)
 	GetWeightEntryForPet(ctx context.Context, arg GetWeightEntryForPetParams) (WeightEntry, error)
 	InsertClinic(ctx context.Context, arg InsertClinicParams) (Clinic, error)
+	InsertDocument(ctx context.Context, arg InsertDocumentParams) (Document, error)
 	InsertPet(ctx context.Context, arg InsertPetParams) (Pet, error)
 	InsertPetInvite(ctx context.Context, arg InsertPetInviteParams) (PetInvite, error)
 	InsertPetMember(ctx context.Context, arg InsertPetMemberParams) error
@@ -56,9 +58,13 @@ type Querier interface {
 	// A new link replaces earlier unused ones.
 	InvalidateEmailTokens(ctx context.Context, arg InvalidateEmailTokensParams) (int64, error)
 	ListClinicsForOwner(ctx context.Context, arg ListClinicsForOwnerParams) ([]Clinic, error)
+	ListDocumentsForPet(ctx context.Context, arg ListDocumentsForPetParams) ([]Document, error)
 	ListPendingPetInvites(ctx context.Context, arg ListPendingPetInvitesParams) ([]PetInvite, error)
 	ListPetMembers(ctx context.Context, petID uuid.UUID) ([]ListPetMembersRow, error)
 	ListPetsForMember(ctx context.Context, arg ListPetsForMemberParams) ([]ListPetsForMemberRow, error)
+	// A document sits on the timeline on the UTC date it was added. The search text is matched with ILIKE;
+	// the caller escapes the LIKE wildcards in it.
+	ListTimelineDocuments(ctx context.Context, arg ListTimelineDocumentsParams) ([]ListTimelineDocumentsRow, error)
 	// The vaccination part of a pet's timeline. Uses vaccinations_pet_idx (pet_id, given_on DESC, id DESC). The search
 	// text is matched with ILIKE against vaccine and batch number; the caller escapes the LIKE wildcards in it.
 	ListTimelineVaccinations(ctx context.Context, arg ListTimelineVaccinationsParams) ([]ListTimelineVaccinationsRow, error)
@@ -93,6 +99,7 @@ type Querier interface {
 	UpdateVet(ctx context.Context, arg UpdateVetParams) (Vet, error)
 	UpdateVisit(ctx context.Context, arg UpdateVisitParams) (Visit, error)
 	UpdateWeightEntry(ctx context.Context, arg UpdateWeightEntryParams) (WeightEntry, error)
+	VisitBelongsToPet(ctx context.Context, arg VisitBelongsToPetParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)
