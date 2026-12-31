@@ -1,3 +1,4 @@
+// Package remindersapi serves the reminders HTTP API: list, dismiss and snooze.
 package remindersapi
 
 import (
