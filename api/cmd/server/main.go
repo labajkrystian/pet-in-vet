@@ -22,6 +22,7 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/httpserver"
 	"github.com/labajkrystian/pet-in-vet/api/internal/mail"
 	"github.com/labajkrystian/pet-in-vet/api/internal/pets"
+	"github.com/labajkrystian/pet-in-vet/api/internal/push"
 	"github.com/labajkrystian/pet-in-vet/api/internal/repository"
 	"github.com/labajkrystian/pet-in-vet/api/internal/storage"
 	"github.com/labajkrystian/pet-in-vet/api/internal/timeline"
@@ -93,13 +94,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 
 	timelineHandler := timeline.NewHandler(timeline.NewService(timeline.NewPgStore(pool)), petsSvc, tokens)
 
+	pushHandler := push.NewHandler(push.NewService(push.NewPgStore(pool), nil, logger), tokens)
+
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpserver.NewRouter(logger, httpserver.WithRoutes(authHandler.Routes), httpserver.WithRoutes(petsHandler.Routes),
 			httpserver.WithRoutes(membersHandler.Routes), httpserver.WithRoutes(clinicsHandler.Routes),
 			httpserver.WithRoutes(visitsHandler.Routes), httpserver.WithRoutes(weightsHandler.Routes),
 			httpserver.WithRoutes(vaccinationsHandler.Routes), httpserver.WithRoutes(timelineHandler.Routes),
-			httpserver.WithRoutes(documentsHandler.Routes)),
+			httpserver.WithRoutes(documentsHandler.Routes), httpserver.WithRoutes(pushHandler.Routes)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

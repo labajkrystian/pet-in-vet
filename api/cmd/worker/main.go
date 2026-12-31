@@ -14,6 +14,7 @@ import (
 	"github.com/labajkrystian/pet-in-vet/api/internal/config"
 	"github.com/labajkrystian/pet-in-vet/api/internal/db"
 	"github.com/labajkrystian/pet-in-vet/api/internal/mail"
+	"github.com/labajkrystian/pet-in-vet/api/internal/push"
 	"github.com/labajkrystian/pet-in-vet/api/internal/reminders"
 )
 
@@ -49,7 +50,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
-	runner := reminders.NewRunner(reminders.NewPgStore(pool), sender, cfg.AppBaseURL, logger)
+	pushSender, err := push.SenderFromConfig(cfg)
+	if err != nil {
+		return err
+	}
+	pushSvc := push.NewService(push.NewPgStore(pool), pushSender, logger)
+	runner := reminders.NewRunner(reminders.NewPgStore(pool), sender, cfg.AppBaseURL, logger, reminders.WithNotifier(pushSvc))
 
 	runOnce := func() {
 		if _, err := runner.Run(ctx, time.Now()); err != nil && ctx.Err() == nil {

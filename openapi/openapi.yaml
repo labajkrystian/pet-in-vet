@@ -43,6 +43,8 @@ tags:
     description: PDFs and photos kept in object storage. Clients upload and download through presigned URLs. Members read; owners and editors write.
   - name: weights
     description: A pet's weight entries in integer grams. Members read; owners and editors write.
+  - name: push
+    description: Push notification devices of the caller. Reminders are pushed to them through FCM and APNs (BR-29).
   - name: sharing
     description: Share a pet with other people through members, roles and email invites.
 paths:
@@ -1128,6 +1130,46 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/push-devices:
+    post:
+      operationId: registerPushDevice
+      summary: Register a device for push notifications
+      description: |
+        Stores the FCM (android) or APNs (ios) device token for the caller. Registering a token that already
+        exists moves it to the caller and returns the same device ID, so the call is safe to repeat.
+        Tokens that FCM or APNs reject are removed automatically (BR-29).
+      tags: [push]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushDeviceRegister' }
+      responses:
+        '200':
+          description: The device is registered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushDevice' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/push-devices/{deviceId}:
+    delete:
+      operationId: unregisterPushDevice
+      summary: Unregister a device
+      description: Removes one of the caller's devices, for example on logout. Another user's or unknown device returns 404.
+      tags: [push]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: The device was removed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/auth/verify-email:
     post:
       operationId: verifyEmail
@@ -1462,6 +1504,19 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Invite' }
         page: { $ref: '#/components/schemas/PageInfo' }
+    PushDeviceRegister:
+      type: object
+      required: [platform, token]
+      properties:
+        platform: { type: string, enum: [ios, android] }
+        token: { type: string, minLength: 1, maxLength: 4096 }
+    PushDevice:
+      type: object
+      required: [id, platform, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { type: string, enum: [ios, android] }
+        createdAt: { type: string, format: date-time }
     Clinic:
       type: object
       required: [id, name, address, phone, email, createdBy, updatedBy, createdAt, updatedAt]

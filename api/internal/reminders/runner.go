@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,6 +22,7 @@ const batchSize = 100
 // Pending is a claimed reminder that still has to be emailed.
 type Pending struct {
 	ID      uuid.UUID
+	UserID  uuid.UUID
 	Kind    string
 	Title   string
 	DueOn   time.Time
@@ -55,16 +57,32 @@ type Result struct {
 type Runner struct {
 	store      Store
 	mailer     mail.Sender
+	notifier   Notifier
 	appBaseURL string
 	log        *slog.Logger
 }
 
+// Notifier pushes a reminder to the registered devices of a user (BR-29).
+type Notifier interface {
+	NotifyText(ctx context.Context, userID uuid.UUID, title, body string) error
+}
+
+// Option customises a Runner.
+type Option func(*Runner)
+
+// WithNotifier makes the Runner push every reminder it emailed to the user's devices.
+func WithNotifier(n Notifier) Option { return func(r *Runner) { r.notifier = n } }
+
 // NewRunner builds a Runner. appBaseURL is the web app origin used in email links.
-func NewRunner(store Store, mailer mail.Sender, appBaseURL string, log *slog.Logger) *Runner {
+func NewRunner(store Store, mailer mail.Sender, appBaseURL string, log *slog.Logger, opts ...Option) *Runner {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Runner{store: store, mailer: mailer, appBaseURL: appBaseURL, log: log}
+	r := &Runner{store: store, mailer: mailer, appBaseURL: appBaseURL, log: log}
+	for _, o := range opts {
+		o(r)
+	}
+	return r
 }
 
 // Run executes the job for the day of now: create reminders (BR-25), then email them to every
@@ -112,6 +130,14 @@ func (r *Runner) Run(ctx context.Context, now time.Time) (Result, error) {
 				continue
 			}
 			res.Sent++
+			// Push goes out with the email, once per reminder: a failed email is retried (and pushed) next run.
+			// Push is best effort; a failure is logged without content and never blocks the job.
+			if r.notifier != nil {
+				body, _, _ := strings.Cut(msg.Body, "\n") // first line only: the link line is for email
+				if err := r.notifier.NotifyText(ctx, p.UserID, msg.Subject, body); err != nil {
+					r.log.Warn("reminder push failed", slog.String("reminder_id", p.ID.String()))
+				}
+			}
 		}
 	}
 	r.log.Info("reminder job finished",

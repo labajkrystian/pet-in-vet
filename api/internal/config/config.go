@@ -44,6 +44,17 @@ type Config struct {
 	S3Bucket         string
 	S3AccessKey      string
 	S3SecretKey      string
+	// Push providers (BR-29). Each is optional: a platform without credentials gets no push.
+	// FCMCredentialsJSON is a Firebase service account key; FCMProjectID overrides its project_id.
+	FCMCredentialsJSON string
+	FCMProjectID       string
+	// APNs token auth: the .p8 key (PEM), its key ID, the team ID and the app bundle ID (topic).
+	APNsPrivateKey string
+	APNsKeyID      string
+	APNsTeamID     string
+	APNsTopic      string
+	// APNsSandbox sends to the development APNs host.
+	APNsSandbox bool
 }
 
 // MinJWTSecretLen is the shortest accepted JWT_SECRET.
@@ -177,6 +188,28 @@ func load(getenv func(string) string, requireJWT bool) (Config, error) {
 	cfg.S3SecretKey = strings.TrimSpace(getenv("S3_SECRET_KEY"))
 	if requireJWT && (cfg.S3AccessKey == "" || cfg.S3SecretKey == "") {
 		errs = append(errs, errors.New("S3_ACCESS_KEY and S3_SECRET_KEY are required"))
+	}
+
+	// Never echo the push credentials in errors.
+	cfg.FCMCredentialsJSON = strings.TrimSpace(getenv("FCM_CREDENTIALS_JSON"))
+	cfg.FCMProjectID = strings.TrimSpace(getenv("FCM_PROJECT_ID"))
+	cfg.APNsPrivateKey = strings.TrimSpace(getenv("APNS_PRIVATE_KEY"))
+	cfg.APNsKeyID = strings.TrimSpace(getenv("APNS_KEY_ID"))
+	cfg.APNsTeamID = strings.TrimSpace(getenv("APNS_TEAM_ID"))
+	cfg.APNsTopic = strings.TrimSpace(getenv("APNS_TOPIC"))
+	if cfg.APNsPrivateKey != "" || cfg.APNsKeyID != "" || cfg.APNsTeamID != "" || cfg.APNsTopic != "" {
+		if cfg.APNsPrivateKey == "" || cfg.APNsKeyID == "" || cfg.APNsTeamID == "" || cfg.APNsTopic == "" {
+			errs = append(errs, errors.New("APNS_PRIVATE_KEY, APNS_KEY_ID, APNS_TEAM_ID and APNS_TOPIC must be set together"))
+		}
+	}
+	if v := strings.ToLower(strings.TrimSpace(getenv("APNS_SANDBOX"))); v != "" {
+		switch v {
+		case "true", "1":
+			cfg.APNsSandbox = true
+		case "false", "0":
+		default:
+			errs = append(errs, errors.New("APNS_SANDBOX must be true or false"))
+		}
 	}
 
 	if v := strings.TrimSpace(getenv("LOG_LEVEL")); v != "" {

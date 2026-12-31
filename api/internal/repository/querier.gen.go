@@ -22,6 +22,9 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteClinic(ctx context.Context, arg DeleteClinicParams) (int64, error)
 	DeletePetMember(ctx context.Context, arg DeletePetMemberParams) (int64, error)
+	// Used by the sender when FCM or APNs say the token is no longer valid (BR-29).
+	DeletePushDevice(ctx context.Context, id uuid.UUID) error
+	DeletePushDeviceForUser(ctx context.Context, arg DeletePushDeviceForUserParams) (int64, error)
 	DeleteTreatment(ctx context.Context, arg DeleteTreatmentParams) (int64, error)
 	DeleteVaccination(ctx context.Context, arg DeleteVaccinationParams) (int64, error)
 	DeleteVet(ctx context.Context, arg DeleteVetParams) (int64, error)
@@ -62,6 +65,7 @@ type Querier interface {
 	ListPendingPetInvites(ctx context.Context, arg ListPendingPetInvitesParams) ([]PetInvite, error)
 	ListPetMembers(ctx context.Context, petID uuid.UUID) ([]ListPetMembersRow, error)
 	ListPetsForMember(ctx context.Context, arg ListPetsForMemberParams) ([]ListPetsForMemberRow, error)
+	ListPushDevicesByUser(ctx context.Context, userID uuid.UUID) ([]PushDevice, error)
 	// A document sits on the timeline on the UTC date it was added. The search text is matched with ILIKE;
 	// the caller escapes the LIKE wildcards in it.
 	ListTimelineDocuments(ctx context.Context, arg ListTimelineDocumentsParams) ([]ListTimelineDocumentsRow, error)
@@ -99,6 +103,8 @@ type Querier interface {
 	UpdateVet(ctx context.Context, arg UpdateVetParams) (Vet, error)
 	UpdateVisit(ctx context.Context, arg UpdateVisitParams) (Visit, error)
 	UpdateWeightEntry(ctx context.Context, arg UpdateWeightEntryParams) (WeightEntry, error)
+	// Registers a device token for a user. An existing token moves to the caller (same device, new login).
+	UpsertPushDevice(ctx context.Context, arg UpsertPushDeviceParams) (PushDevice, error)
 	VisitBelongsToPet(ctx context.Context, arg VisitBelongsToPetParams) (bool, error)
 }
 

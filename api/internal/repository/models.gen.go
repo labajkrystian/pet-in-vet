@@ -92,6 +92,15 @@ type PetMember struct {
 	RemindersEnabled bool
 }
 
+type PushDevice struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Platform  string
+	Token     string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type RefreshToken struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID
