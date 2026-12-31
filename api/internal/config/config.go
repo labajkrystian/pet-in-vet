@@ -32,6 +32,14 @@ type Config struct {
 	MailFrom     string
 	// AppBaseURL is the web app origin used in email links (no trailing slash).
 	AppBaseURL string
+	// S3 settings for document storage (MinIO locally). S3PublicEndpoint is the address clients reach, used in
+	// presigned URLs; it defaults to S3Endpoint.
+	S3Endpoint       string
+	S3PublicEndpoint string
+	S3Region         string
+	S3Bucket         string
+	S3AccessKey      string
+	S3SecretKey      string
 }
 
 // MinJWTSecretLen is the shortest accepted JWT_SECRET.
@@ -57,6 +65,9 @@ func Load(getenv func(string) string) (Config, error) {
 		SMTPPort:        1025,
 		MailFrom:        "petInVet <no-reply@petinvet.local>",
 		AppBaseURL:      "http://localhost:4200",
+		S3Endpoint:      "http://localhost:9000",
+		S3Region:        "us-east-1",
+		S3Bucket:        "petinvet-documents",
 	}
 	var errs []error
 
@@ -113,6 +124,31 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if u, err := url.Parse(cfg.AppBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		errs = append(errs, errors.New("APP_BASE_URL must be an http:// or https:// URL"))
+	}
+
+	if v := strings.TrimRight(strings.TrimSpace(getenv("S3_ENDPOINT")), "/"); v != "" {
+		cfg.S3Endpoint = v
+	}
+	cfg.S3PublicEndpoint = strings.TrimRight(strings.TrimSpace(getenv("S3_PUBLIC_ENDPOINT")), "/")
+	if cfg.S3PublicEndpoint == "" {
+		cfg.S3PublicEndpoint = cfg.S3Endpoint
+	}
+	for _, ep := range []struct{ name, val string }{{"S3_ENDPOINT", cfg.S3Endpoint}, {"S3_PUBLIC_ENDPOINT", cfg.S3PublicEndpoint}} {
+		if u, err := url.Parse(ep.val); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs = append(errs, fmt.Errorf("%s must be an http:// or https:// URL", ep.name))
+		}
+	}
+	if v := strings.TrimSpace(getenv("S3_REGION")); v != "" {
+		cfg.S3Region = v
+	}
+	if v := strings.TrimSpace(getenv("S3_BUCKET")); v != "" {
+		cfg.S3Bucket = v
+	}
+	// Never echo the keys in errors.
+	cfg.S3AccessKey = strings.TrimSpace(getenv("S3_ACCESS_KEY"))
+	cfg.S3SecretKey = strings.TrimSpace(getenv("S3_SECRET_KEY"))
+	if cfg.S3AccessKey == "" || cfg.S3SecretKey == "" {
+		errs = append(errs, errors.New("S3_ACCESS_KEY and S3_SECRET_KEY are required"))
 	}
 
 	if v := strings.TrimSpace(getenv("LOG_LEVEL")); v != "" {

@@ -24,6 +24,21 @@ type Clinic struct {
 	UpdatedAt   time.Time
 }
 
+type Document struct {
+	ID          uuid.UUID
+	PetID       uuid.UUID
+	VisitID     *uuid.UUID
+	Kind        string
+	Filename    string
+	ContentType string
+	SizeBytes   int64
+	StorageKey  string
+	CreatedBy   uuid.UUID
+	UpdatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type EmailToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

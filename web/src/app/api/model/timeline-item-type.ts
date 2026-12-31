@@ -15,6 +15,8 @@ export enum TimelineItemType {
 
     Vaccination = 'vaccination',
 
-    Weight = 'weight'
+    Weight = 'weight',
+
+    Document = 'document'
 }
 
