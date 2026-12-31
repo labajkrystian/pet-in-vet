@@ -145,6 +145,21 @@ h3 {
   --mat-button-outlined-outline-color: var(--piv-brand);
 }
 
+// Touch: 48px targets and 16px field text (no iOS zoom on focus) on touch screens.
+@media (pointer: coarse) {
+  .mat-mdc-unelevated-button,
+  .mat-mdc-outlined-button,
+  .mat-mdc-button {
+    --mat-button-filled-container-height: 48px;
+    --mat-button-outlined-container-height: 48px;
+    --mat-button-text-container-height: 48px;
+  }
+  input.mat-mdc-input-element,
+  textarea.mat-mdc-input-element {
+    font-size: 1rem;
+  }
+}
+
 // Shared utility classes for app screens.
 .piv-page-title {
   font-size: var(--piv-text-page);
