@@ -62,6 +62,8 @@ type Querier interface {
 	ListPendingPetInvites(ctx context.Context, arg ListPendingPetInvitesParams) ([]PetInvite, error)
 	ListPetMembers(ctx context.Context, petID uuid.UUID) ([]ListPetMembersRow, error)
 	ListPetsForMember(ctx context.Context, arg ListPetsForMemberParams) ([]ListPetsForMemberRow, error)
+	// The caller's active reminders: not dismissed, not snoozed into the future, for pets they still belong to (BR-09, BR-28).
+	ListRemindersForUser(ctx context.Context, arg ListRemindersForUserParams) ([]ListRemindersForUserRow, error)
 	// A document sits on the timeline on the UTC date it was added. The search text is matched with ILIKE;
 	// the caller escapes the LIKE wildcards in it.
 	ListTimelineDocuments(ctx context.Context, arg ListTimelineDocumentsParams) ([]ListTimelineDocumentsRow, error)
@@ -93,6 +95,8 @@ type Querier interface {
 	UpdateClinic(ctx context.Context, arg UpdateClinicParams) (Clinic, error)
 	UpdatePet(ctx context.Context, arg UpdatePetParams) (Pet, error)
 	UpdatePetMemberRole(ctx context.Context, arg UpdatePetMemberRoleParams) (int64, error)
+	// Dismisses or snoozes the caller's own reminder. set_dismissed / set_snooze say which change was requested.
+	UpdateReminderForUser(ctx context.Context, arg UpdateReminderForUserParams) (UpdateReminderForUserRow, error)
 	UpdateTreatment(ctx context.Context, arg UpdateTreatmentParams) (Treatment, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	UpdateVaccination(ctx context.Context, arg UpdateVaccinationParams) (Vaccination, error)

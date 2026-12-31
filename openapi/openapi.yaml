@@ -43,6 +43,8 @@ tags:
     description: PDFs and photos kept in object storage. Clients upload and download through presigned URLs. Members read; owners and editors write.
   - name: weights
     description: A pet's weight entries in integer grams. Members read; owners and editors write.
+  - name: reminders
+    description: The caller's own reminders for due vaccinations, follow-ups and medication ends. Each user dismisses or snoozes their own.
   - name: sharing
     description: Share a pet with other people through members, roles and email invites.
 paths:
@@ -1128,6 +1130,56 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/reminders:
+    get:
+      operationId: listReminders
+      summary: List the caller's upcoming and overdue reminders
+      description: |
+        Returns the caller's own reminders, soonest `dueOn` first (ties by id), for pets the caller is still a member of.
+        Dismissed reminders and reminders snoozed into the future are left out (BR-28).
+      tags: [reminders]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of reminders.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/reminders/{reminderId}:
+    parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      operationId: updateReminder
+      summary: Dismiss or snooze a reminder
+      description: |
+        Send `dismissed: true` to dismiss, or `snoozedUntil` (a future timestamp) to hide the reminder until then.
+        `snoozedUntil: null` clears a snooze. Send exactly one of the two fields. Another user's reminder, an unknown
+        id, or a reminder of a pet the caller left gets 404.
+      tags: [reminders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReminderUpdate' }
+      responses:
+        '200':
+          description: The updated reminder.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reminder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/auth/verify-email:
     post:
       operationId: verifyEmail
@@ -1762,6 +1814,35 @@ components:
           oneOf:
             - { type: string, format: date }
             - { type: 'null' }
+    Reminder:
+      type: object
+      required: [id, petId, petName, kind, dueOn, title, dismissed, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        petId: { type: string, format: uuid }
+        petName: { type: string }
+        kind: { type: string, enum: [vaccination, follow_up, medication_end] }
+        dueOn: { type: string, format: date }
+        title: { description: The vaccine or medication name; empty for follow-ups., type: string }
+        dismissed: { type: boolean }
+        snoozedUntil: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    ReminderUpdate:
+      type: object
+      properties:
+        dismissed: { description: Must be true when sent., type: boolean }
+        snoozedUntil:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: 'null' }
+    ReminderList:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Reminder' }
+        page: { $ref: '#/components/schemas/PageInfo' }
     VaccinationList:
       type: object
       required: [items, page]
