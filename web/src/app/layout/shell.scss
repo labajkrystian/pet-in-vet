@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  // Dynamic viewport height: excludes browser chrome and shrinks with the keyboard where supported.
+  height: 100dvh;
   background: var(--piv-surface-alt);
 }
 
@@ -74,14 +76,21 @@
 }
 
 .small .content {
-  padding: var(--piv-space-5) var(--piv-space-4);
+  // Keep clear of the notch in landscape too.
+  padding: var(--piv-space-5) max(var(--piv-space-4), env(safe-area-inset-right))
+    var(--piv-space-5) max(var(--piv-space-4), env(safe-area-inset-left));
+}
+
+// A focused field scrolls clear of the sticky action bar and the on-screen keyboard.
+.small mat-sidenav-content {
+  scroll-padding-bottom: 8rem;
 }
 
 .bottom-tabs {
   display: flex;
   flex: 0 0 auto;
   justify-content: space-around;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--piv-surface);
   border-top: 1px solid var(--piv-line);
 }
