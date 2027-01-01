@@ -105,11 +105,32 @@ function treatmentGroup() {
     }
     select {
       font: inherit;
+      font-size: 1rem; /* 16px+ stops iOS zooming into the field */
+      min-height: 3rem; /* 48px touch target */
       color: var(--piv-ink);
       background: var(--piv-surface);
       border: 1px solid var(--piv-line-strong);
       border-radius: var(--piv-radius-sm);
       padding: var(--piv-space-3);
+    }
+    /* Save stays reachable by thumb while the long form scrolls; sits above the bottom tabs. */
+    .sticky-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      margin: var(--piv-space-4) calc(-1 * var(--piv-space-4)) 0;
+      padding: var(--piv-space-3) var(--piv-space-4);
+      background: var(--piv-surface);
+      border-top: 1px solid var(--piv-line);
+    }
+    .sticky-actions button,
+    .sticky-actions a {
+      min-height: 3rem;
+    }
+    @media (min-width: 600px) {
+      .sticky-actions {
+        margin-inline: 0;
+      }
     }
     .field-error {
       color: var(--piv-danger);
@@ -138,7 +159,9 @@ function treatmentGroup() {
       cursor: pointer;
       color: var(--piv-brand);
       font-weight: 500;
-      padding: var(--piv-space-2) 0;
+      min-height: 3rem;
+      display: flex;
+      align-items: center;
     }
   `,
   template: `
@@ -254,7 +277,7 @@ function treatmentGroup() {
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
-      <div class="actions">
+      <div class="actions sticky-actions">
         <button mat-flat-button type="submit" [disabled]="busy()">Save visit</button>
         <a mat-button [routerLink]="['/pets', petId()]">{{ savedVisitId() ? 'Done' : 'Cancel' }}</a>
       </div>

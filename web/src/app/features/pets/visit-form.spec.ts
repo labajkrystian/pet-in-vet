@@ -57,6 +57,12 @@ describe('visit form', () => {
     expect(toMinor('0.29')).toBe(29);
   });
 
+  it('keeps the save button in a sticky, thumb-reachable action bar', async () => {
+    await start();
+    const save = await screen.findByRole('button', { name: 'Save visit' });
+    expect(save.closest('.sticky-actions')).not.toBeNull();
+  });
+
   it('shows validation messages and sends nothing while invalid', async () => {
     const { http } = await start();
     await userEvent.click(await screen.findByRole('button', { name: 'Save visit' }));
