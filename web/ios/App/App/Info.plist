@@ -22,6 +22,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>petInVet uses the camera to photograph invoices and lab results for your pet's visits.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>petInVet lets you pick photos of invoices and lab results.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

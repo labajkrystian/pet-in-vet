@@ -1,5 +1,7 @@
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { Capacitor } from '@capacitor/core';
 import { MatButtonModule } from '@angular/material/button';
 import { DocumentsService } from '../../api/api/documents.service';
 import { VisitsService } from '../../api/api/visits.service';
@@ -96,6 +98,11 @@ export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
             }
           </select>
         </label>
+        @if (native) {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="takePhoto()">
+            Take photo
+          </button>
+        }
         <button
           mat-flat-button
           type="button"
@@ -119,6 +126,7 @@ export class DocumentsPanel implements OnInit {
   readonly petId = input.required<string>();
   readonly canEdit = input(false);
 
+  protected readonly native = Capacitor.isNativePlatform();
   protected readonly kinds = Object.values(DocumentKind);
   protected readonly docs = signal<Document[]>([]);
   protected readonly visits = signal<Visit[]>([]);
@@ -162,6 +170,31 @@ export class DocumentsPanel implements OnInit {
       return;
     }
     this.selected.set(f);
+  }
+
+  /** BR-107: photograph a document on native apps; the photo becomes the selected file. */
+  protected async takePhoto(): Promise<void> {
+    this.error.set('');
+    try {
+      const photo = await Camera.getPhoto({
+        source: CameraSource.Camera,
+        resultType: CameraResultType.Uri,
+        quality: 80,
+      });
+      if (!photo.webPath) return;
+      const blob = await (await fetch(photo.webPath)).blob();
+      const ext = (photo.format || 'jpeg').toLowerCase();
+      const type = blob.type || 'image/' + (ext === 'jpg' ? 'jpeg' : ext);
+      const file = new File([blob], `photo-${Date.now()}.${ext}`, { type });
+      if (file.size > MAX_DOCUMENT_BYTES) {
+        this.error.set('This file is larger than 20 MB.');
+        this.selected.set(undefined);
+        return;
+      }
+      this.selected.set(file);
+    } catch {
+      // Cancelled or permission denied: nothing to upload.
+    }
   }
 
   protected upload(kind: string, visitId: string, input: HTMLInputElement): void {
