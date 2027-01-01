@@ -77,7 +77,6 @@ test('sign up, add pet, log visit, upload document, invite partner, see reminder
     await page.getByText('More details').click();
     await page.getByLabel('Follow-up date').fill(isoDate(3));
     await page.getByRole('button', { name: 'Save visit' }).click();
-    await page.getByRole('link', { name: 'Done' }).click();
     await expect(page.getByRole('heading', { name: petName })).toBeVisible();
   });
 
