@@ -1,0 +1,17 @@
+{
+  "name": "petinvet-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Playwright end-to-end suite for petInVet (runs against the docker compose stack in docker-compose.e2e.yml)",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc -p .",
+    "stack:up": "bash scripts/up.sh",
+    "stack:down": "bash scripts/down.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0",
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.0"
+  }
+}
