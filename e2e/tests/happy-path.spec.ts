@@ -59,7 +59,7 @@ test('sign up, add pet, log visit, upload document, invite partner, see reminder
 
   await test.step('sign up', async () => {
     await signUp(page, owner);
-    await expect(page.getByRole('heading', { name: 'Pets' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pets', exact: true })).toBeVisible();
   });
 
   await test.step('add a pet', async () => {
