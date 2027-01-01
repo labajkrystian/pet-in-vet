@@ -1,0 +1,116 @@
+# Full petInVet stack for the end-to-end suite (QA-01): PostgreSQL, MinIO, Mailpit, API, worker, web and a
+# reverse proxy that puts the web app and the API on one origin (http://localhost:8088), so the
+# SameSite=Strict refresh cookie works and the API needs no CORS.
+# Use e2e/scripts/up.sh (it also runs the migrations between the database and the API). Never for production.
+name: petinvet-e2e
+
+x-api-env: &api-env
+  DATABASE_URL: postgres://petinvet:petinvet@postgres:5432/petinvet?sslmode=disable
+  JWT_SECRET: e2e-only-jwt-secret-0123456789abcdef0123
+  COOKIE_SECURE: "false"
+  LOG_FORMAT: json
+  S3_ENDPOINT: http://minio:9000
+  S3_PUBLIC_ENDPOINT: http://localhost:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: petinvet-documents
+  S3_ACCESS_KEY: petinvet
+  S3_SECRET_KEY: petinvet-secret
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  MAIL_FROM: "petInVet <no-reply@petinvet.local>"
+  APP_BASE_URL: http://localhost:8088
+
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_DB: petinvet
+      POSTGRES_USER: petinvet
+      POSTGRES_PASSWORD: petinvet
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U petinvet -d petinvet"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: petinvet
+      MINIO_ROOT_PASSWORD: petinvet-secret
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  minio-init:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: petinvet
+      MINIO_ROOT_PASSWORD: petinvet-secret
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" && mc mb --ignore-existing local/petinvet-documents
+    restart: "no"
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: ../api
+    image: petinvet-api:e2e
+    command: ["server"]
+    environment:
+      <<: *api-env
+      HTTP_ADDR: :8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+  # Runs the reminder job once at start. The suite restarts it after creating data (see tests/).
+  worker:
+    image: petinvet-api:e2e
+    command: ["worker"]
+    environment:
+      <<: *api-env
+      REMINDER_RUN_ON_START: "true"
+    depends_on:
+      - api
+
+  web:
+    build:
+      context: ../web
+    image: petinvet-web:e2e
+    environment:
+      API_BASE_URL: http://localhost:8088
+
+  proxy:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8088:8088"
+    depends_on:
+      - api
+      - web

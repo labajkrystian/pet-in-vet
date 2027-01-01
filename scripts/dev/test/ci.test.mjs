@@ -36,8 +36,17 @@ test('ci.yml runs on every pull request and on pushes to main', () => {
   assert.match(on, /^ {2}push:\s*\n\s+branches: \[main\]/m);
 });
 
-test('ci.yml has a job for repo, contract, api, web, the docker image and android', () => {
-  assert.deepEqual(jobs().sort(), ['android', 'api', 'contract', 'docker', 'repo', 'web']);
+test('ci.yml has a job for repo, contract, api, web, the docker image, android and e2e', () => {
+  assert.deepEqual(jobs().sort(), ['android', 'api', 'contract', 'docker', 'e2e', 'repo', 'web']);
+});
+
+test('e2e job runs the Playwright suite against the compose stack', () => {
+  const e2e = job('e2e');
+  assert.match(e2e, /playwright install/);
+  assert.match(e2e, /npm run stack:up/);
+  assert.match(e2e, /npm test/);
+  assert.match(read('e2e/package.json'), /"stack:up": "bash scripts\/up\.sh"/);
+  assert.match(read('e2e/tests/happy-path.spec.ts'), /accept-invite/);
 });
 
 test('each job runs the checks the task requires', () => {
