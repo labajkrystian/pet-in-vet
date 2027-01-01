@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = __dirname;
 const composeFile = join(here, '..', 'docker-compose.e2e.yml');
 const mailpit = process.env['E2E_MAILPIT_URL'] ?? 'http://localhost:8025';
 
