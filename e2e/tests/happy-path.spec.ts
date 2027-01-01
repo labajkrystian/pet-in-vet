@@ -107,7 +107,7 @@ test('sign up, add pet, log visit, upload document, invite partner, see reminder
     await expect(partnerPage.getByText('invoice.pdf')).toBeVisible();
 
     await page.reload();
-    await expect(page.getByText(partner.name)).toBeVisible();
+    await expect(page.getByText(`${partner.name} (`)).toBeVisible();
     await partnerPage.context().close();
   });
 
