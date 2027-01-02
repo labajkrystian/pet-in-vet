@@ -73,7 +73,7 @@ func (s *PgStore) Claim(ctx context.Context, limit int, skip []uuid.UUID) ([]Pen
 	}
 	out := make([]Pending, len(rows))
 	for i, r := range rows {
-		out[i] = Pending{ID: r.ID, UserID: r.UserID, Kind: r.Kind, Title: r.Title, DueOn: r.DueOn, Email: r.Email, PetName: r.PetName}
+		out[i] = Pending{ID: r.ID, UserID: r.UserID, PetID: r.PetID, Kind: r.Kind, Title: r.Title, DueOn: r.DueOn, Email: r.Email, PetName: r.PetName}
 	}
 	return out, nil
 }

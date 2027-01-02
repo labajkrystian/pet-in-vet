@@ -23,6 +23,7 @@ const batchSize = 100
 type Pending struct {
 	ID      uuid.UUID
 	UserID  uuid.UUID
+	PetID   uuid.UUID
 	Kind    string
 	Title   string
 	DueOn   time.Time
@@ -64,7 +65,7 @@ type Runner struct {
 
 // Notifier pushes a reminder to the registered devices of a user (BR-29).
 type Notifier interface {
-	NotifyText(ctx context.Context, userID uuid.UUID, title, body string) error
+	NotifyText(ctx context.Context, userID, petID uuid.UUID, title, body string) error
 }
 
 // Option customises a Runner.
@@ -134,7 +135,7 @@ func (r *Runner) Run(ctx context.Context, now time.Time) (Result, error) {
 			// Push is best effort; a failure is logged without content and never blocks the job.
 			if r.notifier != nil {
 				body, _, _ := strings.Cut(msg.Body, "\n") // first line only: the link line is for email
-				if err := r.notifier.NotifyText(ctx, p.UserID, msg.Subject, body); err != nil {
+				if err := r.notifier.NotifyText(ctx, p.UserID, p.PetID, msg.Subject, body); err != nil {
 					r.log.Warn("reminder push failed", slog.String("reminder_id", p.ID.String()))
 				}
 			}

@@ -130,10 +130,14 @@ func (f *FCM) accessToken(ctx context.Context, force bool) (string, error) {
 
 // Send delivers m to an Android device.
 func (f *FCM) Send(ctx context.Context, d Device, m Message) error {
-	payload, err := json.Marshal(map[string]any{"message": map[string]any{
+	msg := map[string]any{
 		"token":        d.Token,
 		"notification": map[string]string{"title": m.Title, "body": m.Body},
-	}})
+	}
+	if m.PetID != "" {
+		msg["data"] = map[string]string{"petId": m.PetID}
+	}
+	payload, err := json.Marshal(map[string]any{"message": msg})
 	if err != nil {
 		return err
 	}

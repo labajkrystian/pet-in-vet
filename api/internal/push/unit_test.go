@@ -204,8 +204,11 @@ func TestFCMSend(t *testing.T) {
 	msg := sendBody["message"].(map[string]any)
 	assert.Equal(t, "device-token", msg["token"])
 	assert.Equal(t, map[string]any{"title": "Rex: vaccination", "body": "is due today"}, msg["notification"])
+	assert.NotContains(t, msg, "data", "no pet, no data payload")
 
-	require.NoError(t, f.Send(ctx, dev, Message{}))
+	require.NoError(t, f.Send(ctx, dev, Message{Title: "t", Body: "b", PetID: "pet-1"}))
+	msg = sendBody["message"].(map[string]any)
+	assert.Equal(t, map[string]any{"petId": "pet-1"}, msg["data"], "the tap handler reads the pet from data")
 	assert.Equal(t, 1, tokenCalls, "the access token is cached")
 
 	sendStatus, sendResponse = http.StatusNotFound,
@@ -272,6 +275,10 @@ func TestAPNsSend(t *testing.T) {
 	assert.Equal(t, "TEAM123", claims["iss"])
 	aps := body["aps"].(map[string]any)
 	assert.Equal(t, map[string]any{"title": "Rex: vaccination", "body": "is due today"}, aps["alert"])
+	assert.NotContains(t, body, "petId")
+
+	require.NoError(t, a.Send(ctx, dev, Message{Title: "t", Body: "b", PetID: "pet-1"}))
+	assert.Equal(t, "pet-1", body["petId"], "the tap handler reads the pet from the custom key")
 
 	for _, tc := range []struct {
 		status  int

@@ -28,7 +28,7 @@ WITH claimed AS (
     )
     RETURNING r.id, r.user_id, r.pet_id, r.kind, r.due_on, r.title
 )
-SELECT c.id, c.user_id, c.kind, c.due_on, c.title, u.email, p.name AS pet_name
+SELECT c.id, c.user_id, c.pet_id, c.kind, c.due_on, c.title, u.email, p.name AS pet_name
 FROM claimed c
 JOIN users u ON u.id = c.user_id
 JOIN pets p ON p.id = c.pet_id
@@ -43,6 +43,7 @@ type ClaimReminderEmailsParams struct {
 type ClaimReminderEmailsRow struct {
 	ID      uuid.UUID
 	UserID  uuid.UUID
+	PetID   uuid.UUID
 	Kind    string
 	DueOn   time.Time
 	Title   string
@@ -64,6 +65,7 @@ func (q *Queries) ClaimReminderEmails(ctx context.Context, arg ClaimReminderEmai
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
+			&i.PetID,
 			&i.Kind,
 			&i.DueOn,
 			&i.Title,
