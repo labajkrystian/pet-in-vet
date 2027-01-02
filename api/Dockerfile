@@ -16,10 +16,10 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 COPY . .
-# Static binaries (no libc), no paths or debug symbols: every command under cmd/ is built, then the migrate dev tool is dropped to keep the image under 40 MB.
+# Static binaries (no libc), no paths or debug symbols, no inlining (-l, about 1.9 MB smaller, the push senders pushed the image over the limit): every command under cmd/ is built, then the migrate dev tool is dropped to keep the image under 40 MB.
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/... \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -gcflags=all=-l -ldflags="-s -w" -o /out/ ./cmd/... \
     && rm /out/migrate
 
 # ---- runtime stage: CA certificates, tzdata and our binaries, no shell, no package manager ----

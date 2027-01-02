@@ -28,6 +28,8 @@ export * from './pet-role';
 export * from './pet-sex';
 export * from './pet-update';
 export * from './problem';
+export * from './push-device';
+export * from './push-device-register';
 export * from './register-request';
 export * from './reminder';
 export * from './reminder-list';

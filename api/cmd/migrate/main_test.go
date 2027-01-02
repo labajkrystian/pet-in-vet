@@ -45,10 +45,10 @@ func TestRunUpDown(t *testing.T) {
 		want string
 	}{
 		{"version", "schema version 0 (dirty=false)"},
-		{"up", "schema version 11 (dirty=false)"},
-		{"version", "schema version 11 (dirty=false)"},
+		{"up", "schema version 12 (dirty=false)"},
+		{"version", "schema version 12 (dirty=false)"},
 		{"down", "schema version 0 (dirty=false)"},
-		{"up", "schema version 11 (dirty=false)"},
+		{"up", "schema version 12 (dirty=false)"},
 	}
 	for _, s := range steps {
 		var out bytes.Buffer
