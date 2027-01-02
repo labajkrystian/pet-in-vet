@@ -102,10 +102,14 @@ func (a *APNs) Send(ctx context.Context, d Device, m Message) error {
 	if err != nil {
 		return err
 	}
-	payload, err := json.Marshal(map[string]any{"aps": map[string]any{
+	doc := map[string]any{"aps": map[string]any{
 		"alert": map[string]string{"title": m.Title, "body": m.Body},
 		"sound": "default",
-	}})
+	}}
+	if m.PetID != "" {
+		doc["petId"] = m.PetID
+	}
+	payload, err := json.Marshal(doc)
 	if err != nil {
 		return err
 	}

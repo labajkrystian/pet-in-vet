@@ -41,4 +41,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Runtime notification permission on Android 13+ (push reminders). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

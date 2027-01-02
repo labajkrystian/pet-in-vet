@@ -53,6 +53,8 @@ type Device struct {
 type Message struct {
 	Title string
 	Body  string
+	// PetID, when set, is sent as the "petId" data field so the app opens that pet on tap.
+	PetID string
 }
 
 // Sender delivers one message to one device.
@@ -110,8 +112,8 @@ func (s *Service) Unregister(ctx context.Context, userID, id uuid.UUID) error {
 }
 
 // NotifyText adapts Notify to the reminders.Notifier interface.
-func (s *Service) NotifyText(ctx context.Context, userID uuid.UUID, title, body string) error {
-	return s.Notify(ctx, userID, Message{Title: title, Body: body})
+func (s *Service) NotifyText(ctx context.Context, userID, petID uuid.UUID, title, body string) error {
+	return s.Notify(ctx, userID, Message{Title: title, Body: body, PetID: petID.String()})
 }
 
 // Notify pushes m to every device of the user. Devices whose token the provider reports invalid are deleted
