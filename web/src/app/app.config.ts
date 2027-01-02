@@ -11,6 +11,7 @@ import { provideApi } from './api/provide-api';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { DeepLinks } from './core/deep-links/deep-links';
+import { PushRegistration } from './core/push/push-notifications';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,6 +22,8 @@ export const appConfig: ApplicationConfig = {
     provideApi(''),
     // Native only: opens invite links (universal/app links) at the accept screen.
     provideAppInitializer(() => inject(DeepLinks).init()),
+    // Native only: permission prompt, device token registration, open the pet on tap.
+    provideAppInitializer(() => inject(PushRegistration).init()),
     // Icons come from the bundled Material Symbols font (see styles.scss).
     { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
   ],

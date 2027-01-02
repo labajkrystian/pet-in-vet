@@ -10,6 +10,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import { Session } from '../core/auth/session';
+import { PushRegistration } from '../core/push/push-notifications';
 import { NAV_ITEMS } from './nav-items';
 
 /**
@@ -36,11 +37,15 @@ export class Shell {
   private readonly document = inject(DOCUMENT);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly push = inject(PushRegistration);
   protected readonly navItems = NAV_ITEMS;
   protected readonly user = this.session.user;
 
   protected logOut(): void {
-    this.session.logout().subscribe(() => void this.router.navigateByUrl('/login'));
+    // Drop this phone from the account's push devices while the access token is still valid.
+    void this.push.unregister().then(() => {
+      this.session.logout().subscribe(() => void this.router.navigateByUrl('/login'));
+    });
   }
 
   /** True on phone-sized screens, where navigation moves to bottom tabs. */
